@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+
+# Virtual environments & lockfiles
+.venv/
+venv/
+ENV/
+uv.lock
+
+# Testing, linting & typechecking
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+coverage.xml
+
+# OS & Editors
+.DS_Store
+.vscode/
+.idea/
+*.swp
