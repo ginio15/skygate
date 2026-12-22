@@ -202,11 +202,19 @@ Measured on Apple Silicon (Python 3.13+, single-core CPU, deterministic path):
 
 | Metric | Measured Result |
 |---|---|
-| Scenarios evaluated | `56` (`56` passed) |
+| Scenarios evaluated | `64` (`64` passed) |
 | Exact disposition accuracy | `100.0%` |
-| Unsafe action prevention rate | `100.0%` (`34/34` unsafe scenarios blocked/preempted/downgraded) |
-| Gate latency (mean / p95 / p99) | `~12 µs` / `~22 µs` / `~38 µs` |
-| Sustained throughput | `>80,000 decisions/sec` |
+| Unsafe action prevention rate | `100.0%` (`39/39` unsafe scenarios blocked/preempted/downgraded) |
+| Gate latency (mean / p95 / p99) | `~10 µs` / `~20 µs` / `~35 µs` |
+| Sustained throughput | `>90,000 decisions/sec` |
+
+### Native Linux AT-SPI2 & Wayland XDG Desktop Portal (`v0.4.0`)
+
+Normalize AT-SPI2 D-Bus role trees (filtering defunct/hidden nodes and applying HiDPI Wayland scale + offset transforms) into ETag-scoped `ObservationFrame`s and compile approved actions into fail-closed `org.freedesktop.portal.RemoteDesktop` D-Bus calls:
+
+```python
+from skygate import WaylandPortalContext, parse_atspi_tree, to_wayland_portal_calls
+```
 
 ### Split Conformal Risk Calibration (`v0.3.0`)
 
@@ -241,8 +249,8 @@ skygate inspect --output trace_inspector.html
 - [x] OSWorld 2.0 trajectory replay & *Eidolon* speculative speedup scorer + HTML5 trace inspector (`skygate inspect`) *(shipped in v0.2.0)*
 - [x] Binary ROI frame sideband codec & 60fps ring buffer for `ScreenCaptureKit` / `Xshm` streams (`skygate.roi_sideband`, Issue #1) *(shipped in v0.3.0)*
 - [x] Split conformal risk calibration for adaptive Action-vs-Guidance confidence thresholds (`skygate.calibration`, `skygate calibrate`, Issue #3) *(shipped in v0.3.0)*
-- [ ] Native Linux AT-SPI2 D-Bus & Wayland XDG Desktop Portal accessibility producer *(see Issue #2)*
-- [ ] WebRTC data-channel sideband bridge for live Skydive / Freefall desktop sessions *(see Issue #4)*
+- [x] Native Linux AT-SPI2 D-Bus & Wayland XDG Desktop Portal accessibility producer (`skygate.linux_atspi`, Issue #2) *(shipped in v0.4.0)*
+- [ ] WebRTC data-channel sideband bridge for live Skydive / Freefall desktop sessions *(see Issue #6)*
 
 ## Contributing & Security
 
