@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint & Typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Set up Python 3.12
+        run: uv python install 3.12
+      - name: Install dependencies
+        run: uv pip install --system -e ".[dev]"
+      - name: Ruff check
+        run: ruff check src tests examples
+      - name: Ruff format check
+        run: ruff format --check src tests examples
+      - name: Mypy strict check
+        run: mypy src
+
+  test:
+    name: Test (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Set up Python ${{ matrix.python-version }}
+        run: uv python install ${{ matrix.python-version }}
+      - name: Install package
+        run: uv pip install --system -e ".[dev]"
+      - name: Run pytest with coverage
+        run: pytest --cov=skygate --cov-report=term-missing
+      - name: Run streaming CUA benchmark gate
+        run: skygate benchmark --format markdown --min-accuracy 1.0
+
+  build:
+    name: Build Distribution
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Set up Python 3.12
+        run: uv python install 3.12
+      - name: Build sdist & wheel
+        run: uv build
+      - name: Smoke-test wheel installation
+        run: |
+          uv venv .smoke
+          uv pip install --python .smoke/bin/python dist/*.whl
+          .smoke/bin/skygate demo
+          .smoke/bin/skygate benchmark --min-accuracy 1.0
