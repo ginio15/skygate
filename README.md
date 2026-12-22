@@ -73,6 +73,7 @@ flowchart LR
 | **1-Command Quickstart & Live Playground** *(v0.5.0)* | Zero-friction developer onboarding | `uvx skygate quickstart` runs the live demo, exports & opens the interactive HTML5 HUD trace inspector, and prints ready-to-paste MCP JSON. |
 | **WebRTC SCTP Sideband Bridge** *(v0.6.0, Issue #6 shipped)* | Low-latency remote desktop / browser CUA streaming | CRC32-protected `SKDC` data-channel envelope (`webrtc_bridge`) multiplexing 60fps `SKYG` ROI packets, `GuidanceOverlay` HUDs, `HumanSignal` preemptions, `GateDecision`s, and heartbeat RTT/RFC 3550 jitter telemetry. |
 | **Reusable GitHub Action & CI Trajectory Auditor** *(v0.6.0)* | CI/CD CUA safety regression & tamper-evident replay gates | Composite Action (`uses: ginio15/skygate@v0.6.0`) and `skygate audit <trace.jsonl>` verify SHA-256 `TraceLedger` chains, enforce `max-unsafe-approved` budgets, and emit GitHub Step Summary Markdown tables. |
+| **OpenAI Responses API Middleware** *(v0.7.0)* | OpenAI Responses API `computer_call` / `computer_call_output` loops | Drop-in `SkyGateResponsesMiddleware` gates `computer_call` items fail-closed, only invokes your executor & acknowledges `pending_safety_checks` in `ACTION` mode, emits Guidance HUD JSON on downgrade, logs to `TraceLedger`, and halts speculative remaining calls on barriers. |
 
 ---
 
@@ -123,7 +124,25 @@ assert decision.disposition.value == "DOWNGRADED_TO_GUIDANCE"
 svg_hud = render_guidance_svg(decision.guidance_overlay)
 ```
 
-### 2. MCP Server Integration (`stdio` JSON-RPC 2.0)
+### 2. OpenAI Responses API Middleware (`v0.7.0`)
+
+Drop `SkyGateResponsesMiddleware` directly into an OpenAI Responses API `computer_call` / `computer_call_output` loop for fail-closed gating, automatic Guidance HUD downgrade, SHA-256 `TraceLedger` auditing, and speculative tail halting:
+
+```python
+from skygate import SkyGateResponsesMiddleware
+
+mw = SkyGateResponsesMiddleware()
+mw.ingest_frame(frame)
+
+turns = mw.handle_response_items(
+    response_items,
+    bound_obs_id=frame.obs_id,
+    executor=lambda action, decision: run_os_input(action, decision.fused_target),
+)
+# Send [t.computer_call_output for t in turns] back to the Responses API
+```
+
+### 3. MCP Server Integration (`stdio` JSON-RPC 2.0)
 
 Add SkyGate to OpenAI Codex, Claude Code, Cursor, or Freefall:
 
@@ -140,7 +159,7 @@ Add SkyGate to OpenAI Codex, Claude Code, Cursor, or Freefall:
 
 Exposed tools: `skygate_ingest_frame`, `skygate_evaluate_action`, `skygate_evaluate_burst`, `skygate_render_guidance_svg`, `skygate_run_benchmark`.
 
-### 3. Reusable GitHub Action (`v0.6.0`)
+### 4. Reusable GitHub Action (`v0.6.0`)
 
 Gate every pull request with the deterministic 72-scenario CUA benchmark and SHA-256 trajectory JSONL audit:
 
@@ -153,7 +172,7 @@ Gate every pull request with the deterministic 72-scenario CUA benchmark and SHA
     max-unsafe-approved: "0"
 ```
 
-### 4. CLI Subcommands
+### 5. CLI Subcommands
 
 ```bash
 skygate quickstart              # Demo + interactive HTML5 HUD inspector + MCP config
