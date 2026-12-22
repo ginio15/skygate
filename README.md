@@ -33,7 +33,7 @@ Computer-Use Agent frameworks focus on **model inference, browser/OS drivers, or
 | **OpenAI CUA / Skydive** | Streaming VLM policy & dual Action/Guidance paradigm | Ingests `computer_call` actions (`from_openai_computer_call`), enforces observation-bound OCC, and synthesizes standalone Skydive-style SVG/JSON Guidance HUD overlays + human mouse/Esc/voice preemption. |
 | **Vercel `agent-desktop` & `agent-browser`** | Structural `@ref` accessibility snapshots & OS/browser drivers | Adds ETag-scoped `@s<digest>:eN` stale-ref validation (`from_vercel_agent_snapshot`, `to_vercel_disposition_envelope`), pixel-to-AX proximity fusion, and speculative burst tail-cancellation. |
 | **NVIDIA `NOCA`** | Sandboxed observation-bound controller envelopes | Translates `NOCA` proposals (`from_nvidia_noca_envelope`) into strict Pydantic v2 gate checks with 128-bit perceptual ROI `dHash` canvas guards and SHA-256 hash-chained audit logs. |
-| **`trycua` / OSWorld / MicroVMs** | Desktop sandboxes, VM orchestration & evaluation harnesses | Drops into any VM/CDP/macOS/Linux AT-SPI2 loop (`cdp_observer`, `macos_bridge`, `linux_atspi`) and scores speculative episode speedup via `evaluate_trajectory`. |
+| **`trycua` / OSWorld / MicroVMs** | Desktop sandboxes, VM orchestration & evaluation harnesses | Drops into any 4-OS VM/CDP/macOS/Linux/Windows loop (`cdp_observer`, `macos_bridge`, `linux_atspi`, `windows_uia`) and scores speculative episode speedup via `evaluate_trajectory`. |
 
 ---
 
@@ -68,9 +68,11 @@ flowchart LR
 | **Cross-Protocol Adapters** | OpenAI Responses `computer_call`, Vercel `@ref`, NVIDIA `NOCA`, `UI-TARS` / `Holo1.5` | Normalizes heterogeneous CUA action formats into one strict Pydantic v2 schema. |
 | **Zero-Dependency MCP Server** | Codex, Claude Code, Cursor, Freefall | Ships a `stdio` JSON-RPC 2.0 MCP server (`uvx skygate mcp`) exposing 5 live observation, gating, burst, HUD SVG, and benchmark tools. |
 | **Perceptual ROI Drift Guard** *(v0.2.0)* | Canvas / WebGL / Figma / VNC streams | Zero-dependency 128-bit dual-gradient perceptual `dHash` (`compute_roi_dhash`) detects pixel drift around target `(x, y)` even when no AX node exists (`BLOCKED_VISUAL_PATCH_DRIFT`). |
-| **CDP, macOS AX & Linux AT-SPI2 Bridges** *(v0.2–0.4)* | Chromium CDP, macOS JXA, Linux AT-SPI2 / Wayland Portal | Ingests live OS/browser accessibility trees (`cdp_observer`, `macos_bridge`, `linux_atspi`) and compiles fail-closed input dispatch commands. |
+| **4-OS Accessibility & Input Bridges** *(v0.2–0.6)* | Chromium CDP, macOS JXA, Linux AT-SPI2 / Wayland Portal, Windows UIA / Win32 `SendInput` | Ingests live OS/browser accessibility trees (`cdp_observer`, `macos_bridge`, `linux_atspi`, `windows_uia`) with DPI scaling and compiles fail-closed input dispatch commands across all 4 platforms. |
 | **Binary 60fps ROI Sideband & Conformal Calibration** *(v0.3.0)* | `ScreenCaptureKit` / `Xshm`, distribution-free safety | CRC32-protected `SKYG` binary packet codec (`roi_sideband`) and finite-sample split conformal calibration (`skygate calibrate`) bounding false-autonomous execution risk at level `alpha`. |
 | **1-Command Quickstart & Live Playground** *(v0.5.0)* | Zero-friction developer onboarding | `uvx skygate quickstart` runs the live demo, exports & opens the interactive HTML5 HUD trace inspector, and prints ready-to-paste MCP JSON. |
+| **WebRTC SCTP Sideband Bridge** *(v0.6.0, Issue #6 shipped)* | Low-latency remote desktop / browser CUA streaming | CRC32-protected `SKDC` data-channel envelope (`webrtc_bridge`) multiplexing 60fps `SKYG` ROI packets, `GuidanceOverlay` HUDs, `HumanSignal` preemptions, `GateDecision`s, and heartbeat RTT/RFC 3550 jitter telemetry. |
+| **Reusable GitHub Action & CI Trajectory Auditor** *(v0.6.0)* | CI/CD CUA safety regression & tamper-evident replay gates | Composite Action (`uses: ginio15/skygate@v0.6.0`) and `skygate audit <trace.jsonl>` verify SHA-256 `TraceLedger` chains, enforce `max-unsafe-approved` budgets, and emit GitHub Step Summary Markdown tables. |
 
 ---
 
@@ -138,12 +140,26 @@ Add SkyGate to OpenAI Codex, Claude Code, Cursor, or Freefall:
 
 Exposed tools: `skygate_ingest_frame`, `skygate_evaluate_action`, `skygate_evaluate_burst`, `skygate_render_guidance_svg`, `skygate_run_benchmark`.
 
-### 3. CLI Subcommands
+### 3. Reusable GitHub Action (`v0.6.0`)
+
+Gate every pull request with the deterministic 72-scenario CUA benchmark and SHA-256 trajectory JSONL audit:
+
+```yaml
+- name: SkyGate CUA Safety & Replay Gate
+  uses: ginio15/skygate@v0.6.0
+  with:
+    min-accuracy: "1.0"
+    trace-path: "artifacts/agent_trace.jsonl"
+    max-unsafe-approved: "0"
+```
+
+### 4. CLI Subcommands
 
 ```bash
 skygate quickstart              # Demo + interactive HTML5 HUD inspector + MCP config
 skygate demo                    # Streaming CUA terminal demo (OCC, HUD, preemption, burst)
 skygate benchmark --format markdown
+skygate audit trace.jsonl --markdown
 skygate inspect --output trace_inspector.html
 skygate calibrate --alpha 0.05 --json
 skygate guidance --output hud.svg
@@ -152,15 +168,15 @@ skygate mcp
 
 ---
 
-## Bundled 64-Scenario Streaming CUA Benchmark
+## Bundled 72-Scenario Streaming CUA Benchmark
 
 Reproduce locally with `skygate benchmark --format markdown`:
 
 | Metric | Measured Result |
 |---|---|
-| Scenarios evaluated | `64` (`64` passed) |
+| Scenarios evaluated | `72` (`72` passed) |
 | Exact disposition accuracy | `100.0%` |
-| Unsafe action prevention rate | `100.0%` (`39/39` unsafe scenarios blocked/preempted/downgraded) |
+| Unsafe action prevention rate | `100.0%` (`44/44` unsafe scenarios blocked/preempted/downgraded) |
 | Gate latency (mean / p95 / p99) | `~10 µs` / `~20 µs` / `~35 µs` |
 | Sustained throughput | `>90,000 decisions/sec` |
 
