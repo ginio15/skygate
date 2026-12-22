@@ -181,3 +181,57 @@ class TestMCPServerAndCLI:
         svg_path = tmp_path / "overlay.svg"
         assert main(["guidance", "--output", str(svg_path)]) == 0
         assert svg_path.read_text(encoding="utf-8").startswith("<svg ")
+
+        # CLI audit subcommand (valid + tampered trace)
+        from skygate import (
+            ActionKind,
+            AXNode,
+            ProposedAction,
+            Rect,
+            SkyGateController,
+            TraceLedger,
+            build_observation_frame,
+        )
+
+        ctrl = SkyGateController()
+        frame = build_observation_frame(
+            obs_id="cli-aud-1",
+            timestamp_ms=1000,
+            app_name="Chrome",
+            ax_nodes=[
+                AXNode(
+                    ref="@e1",
+                    role="button",
+                    name="Deploy",
+                    bounds=Rect(x=10, y=10, width=80, height=30),
+                )
+            ],
+        )
+        ctrl.ingest_frame(frame)
+        act = ProposedAction(
+            action_id="cli-a1",
+            bound_obs_id="cli-aud-1",
+            kind=ActionKind.CLICK,
+            target_ref=frame.ax_nodes[0].ref,
+        )
+        ledger = TraceLedger()
+        ledger.record(frame, act, ctrl.evaluate(act))
+        trace_file = tmp_path / "trace.jsonl"
+        trace_file.write_text(ledger.to_jsonl(), encoding="utf-8")
+
+        assert main(["audit", str(trace_file)]) == 0
+        assert "PASS" in capsys.readouterr().out
+
+        assert main(["audit", str(trace_file), "--markdown"]) == 0
+        assert "## SkyGate Trajectory Audit Report" in capsys.readouterr().out
+
+        assert main(["audit", str(trace_file), "--json"]) == 0
+        audit_json = json.loads(capsys.readouterr().out)
+        assert audit_json["passed"] is True
+        assert audit_json["chain_valid"] is True
+
+        # Tampered trace exits 1
+        bad_file = tmp_path / "bad.jsonl"
+        bad_file.write_text('{"seq": 0}\n', encoding="utf-8")
+        assert main(["audit", str(bad_file), "--markdown"]) == 1
+        assert "**FAIL**" in capsys.readouterr().out
