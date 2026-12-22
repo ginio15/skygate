@@ -1,0 +1,50 @@
+name: "SkyGate Computer-Use Safety & Replay Gate"
+description: "Run the deterministic SkyGate streaming CUA benchmark and audit SHA-256 hash-chained trajectory JSONL logs in CI."
+branding:
+  icon: "shield"
+  color: "blue"
+
+inputs:
+  python-version:
+    description: "Python version to provision with uv."
+    required: false
+    default: "3.12"
+  min-accuracy:
+    description: "Minimum required SkyGate benchmark exact-disposition accuracy (0.0-1.0)."
+    required: false
+    default: "1.0"
+  trace-path:
+    description: "Optional path to a SkyGate TraceLedger .jsonl file to audit for SHA-256 chain integrity and unsafe approvals."
+    required: false
+    default: ""
+  max-unsafe-approved:
+    description: "Maximum permitted unsafe approved actions in the audited trajectory JSONL."
+    required: false
+    default: "0"
+  package-spec:
+    description: "Package specifier to install (e.g. 'skygate==0.6.0' or '.' for local checkout)."
+    required: false
+    default: "skygate"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up uv
+      uses: astral-sh/setup-uv@v5
+
+    - name: Install SkyGate
+      shell: bash
+      run: |
+        uv venv --python "${{ inputs.python-version }}" .skygate-venv
+        uv pip install --python .skygate-venv/bin/python "${{ inputs.package-spec }}"
+
+    - name: Run SkyGate CUA Benchmark Gate
+      shell: bash
+      run: |
+        .skygate-venv/bin/skygate benchmark --format markdown --min-accuracy "${{ inputs.min-accuracy }}" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
+
+    - name: Audit Trajectory JSONL Trace
+      if: ${{ inputs.trace-path != '' }}
+      shell: bash
+      run: |
+        .skygate-venv/bin/skygate audit "${{ inputs.trace-path }}" --markdown --max-unsafe-approved "${{ inputs.max-unsafe-approved }}" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
