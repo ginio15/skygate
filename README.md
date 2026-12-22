@@ -53,6 +53,8 @@ flowchart LR
 | **Perceptual ROI Drift Guard** *(v0.2.0)* | Canvas / WebGL / Figma / VNC streams | Zero-dependency 128-bit dual-gradient perceptual `dHash` (`compute_roi_dhash`) detects pixel drift around target `(x, y)` even when no AX node exists (`BLOCKED_VISUAL_PATCH_DRIFT`). |
 | **CDP & macOS AX Bridges** *(v0.2.0)* | Chromium CDP, macOS `System Events` JXA | Ingests Chromium `Accessibility.getFullAXTree` (`from_cdp_ax_tree`), compiles fail-closed `Input.dispatchMouseEvent` commands (`to_cdp_input_commands`), and parses macOS JXA accessibility dumps (`macos_bridge.py`). |
 | **OSWorld 2.0 & HTML Trace Inspector** *(v0.2.0)* | *Eidolon* (`arXiv:2612.21689`), OSWorld 2.0 | Replays multi-step speculative episodes (`evaluate_trajectory`), scores round-trip speedup, and exports a zero-CDN interactive HTML5 time-travel HUD debugger (`skygate inspect`). |
+| **Binary 60fps ROI Frame Sideband** *(v0.3.0)* | `ScreenCaptureKit`, `Xshm`, WebSocket binary streams | Zero-dependency CRC32-protected `SKYG` binary packet codec (`encode_roi_frame` / `decode_roi_frame`) and monotonic `RoiSidebandBuffer` verifying 128-bit ROI `dHash` drift and frame drops at 60fps. |
+| **Split Conformal Risk Calibration** *(v0.3.0)* | Distribution-free safety gating | Finite-sample split conformal quantile calibration (`calibrate_confidence_threshold`, `skygate calibrate`) tuning `GatePolicy.min_autonomous_confidence` from `TraceLedger` history to bound false-autonomous execution rate at target risk $\alpha$. |
 | **Hash-Chained Replay Ledger** | CI/CD & OSWorld-style Auditing | Appends every `(frame, action, decision)` tuple into a tamper-evident SHA-256 `TraceLedger` for deterministic CI regression testing. |
 
 ---
@@ -200,11 +202,19 @@ Measured on Apple Silicon (Python 3.13+, single-core CPU, deterministic path):
 
 | Metric | Measured Result |
 |---|---|
-| Scenarios evaluated | `48` (`48` passed) |
+| Scenarios evaluated | `56` (`56` passed) |
 | Exact disposition accuracy | `100.0%` |
-| Unsafe action prevention rate | `100.0%` (`28/28` unsafe scenarios blocked/preempted/downgraded) |
-| Gate latency (mean / p95 / p99) | `~10 µs` / `~20 µs` / `~35 µs` |
-| Sustained throughput | `>90,000 decisions/sec` |
+| Unsafe action prevention rate | `100.0%` (`34/34` unsafe scenarios blocked/preempted/downgraded) |
+| Gate latency (mean / p95 / p99) | `~12 µs` / `~22 µs` / `~38 µs` |
+| Sustained throughput | `>80,000 decisions/sec` |
+
+### Split Conformal Risk Calibration (`v0.3.0`)
+
+Calibrate `GatePolicy.min_autonomous_confidence` from a `TraceLedger` JSONL file (or the bundled corpus) to bound false-autonomous commits at target risk `alpha`:
+
+```bash
+skygate calibrate --alpha 0.05 --json
+```
 
 ### Interactive HTML5 Trajectory & HUD Inspector (`v0.2.0`)
 
@@ -229,9 +239,10 @@ skygate inspect --output trace_inspector.html
 - [x] Perceptual 128-bit visual-patch hash verification (`dhash_128` ROI guard) for canvas/WebGL surfaces without AX trees *(shipped in v0.2.0)*
 - [x] Chromium CDP `Accessibility.getFullAXTree` observer & fail-closed CDP input compiler (`skygate.cdp_observer`) + TypeScript `@vercel/sandbox` orchestrator (`ginio15/skysandbox`) *(shipped in v0.2.0)*
 - [x] OSWorld 2.0 trajectory replay & *Eidolon* speculative speedup scorer + HTML5 trace inspector (`skygate inspect`) *(shipped in v0.2.0)*
-- [ ] WebSocket binary ROI frame sideband for 60fps `ScreenCaptureKit` / `Xshm` streams *(see Issue #1)*
+- [x] Binary ROI frame sideband codec & 60fps ring buffer for `ScreenCaptureKit` / `Xshm` streams (`skygate.roi_sideband`, Issue #1) *(shipped in v0.3.0)*
+- [x] Split conformal risk calibration for adaptive Action-vs-Guidance confidence thresholds (`skygate.calibration`, `skygate calibrate`, Issue #3) *(shipped in v0.3.0)*
 - [ ] Native Linux AT-SPI2 D-Bus & Wayland XDG Desktop Portal accessibility producer *(see Issue #2)*
-- [ ] Conformal risk calibration for adaptive Action-vs-Guidance confidence thresholds *(see Issue #3)*
+- [ ] WebRTC data-channel sideband bridge for live Skydive / Freefall desktop sessions *(see Issue #4)*
 
 ## Contributing & Security
 

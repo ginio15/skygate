@@ -9,6 +9,13 @@ from skygate.adapters import (
     to_vercel_disposition_envelope,
 )
 from skygate.bench_data import build_streaming_cua_benchmark, run_cua_benchmark
+from skygate.calibration import (
+    CalibrationSample,
+    ConformalCalibrationReport,
+    apply_calibrated_threshold,
+    calibrate_confidence_threshold,
+    samples_from_trace_ledger,
+)
 from skygate.cdp_observer import from_cdp_ax_tree, to_cdp_input_commands
 from skygate.fusion import fuse_target
 from skygate.guard import SkyGateController
@@ -42,6 +49,13 @@ from skygate.perceptual import (
     hamming_distance_hex,
     patch_drift_ratio,
 )
+from skygate.roi_sideband import (
+    RoiSidebandBuffer,
+    RoiSidebandFrame,
+    SidebandDecodeError,
+    decode_roi_frame,
+    encode_roi_frame,
+)
 from skygate.snapshot import (
     SnapshotDiff,
     build_observation_frame,
@@ -58,13 +72,15 @@ from skygate.trace import (
     run_benchmark_scenarios,
 )
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 __all__ = [
     "AXNode",
     "ActionKind",
     "BenchmarkReport",
     "BenchmarkScenario",
+    "CalibrationSample",
+    "ConformalCalibrationReport",
     "DispositionCode",
     "ExecutionMode",
     "FusedTarget",
@@ -75,7 +91,10 @@ __all__ = [
     "ObservationFrame",
     "ProposedAction",
     "Rect",
+    "RoiSidebandBuffer",
+    "RoiSidebandFrame",
     "ScenarioOutcome",
+    "SidebandDecodeError",
     "SkyGateController",
     "SkyGateMCPServer",
     "SnapshotDiff",
@@ -86,15 +105,19 @@ __all__ = [
     "TrajectoryEvalResult",
     "TrajectoryStep",
     "__version__",
+    "apply_calibrated_threshold",
     "build_guidance_overlay",
     "build_jxa_ax_probe_script",
     "build_observation_frame",
     "build_streaming_cua_benchmark",
+    "calibrate_confidence_threshold",
     "capture_macos_frontmost_window",
     "compute_roi_dhash",
     "compute_state_digest",
+    "decode_roi_frame",
     "dhash_128",
     "diff_frames",
+    "encode_roi_frame",
     "evaluate_trajectory",
     "extract_roi_grid",
     "from_cdp_ax_tree",
@@ -111,6 +134,7 @@ __all__ = [
     "render_trace_inspector_html",
     "run_benchmark_scenarios",
     "run_cua_benchmark",
+    "samples_from_trace_ledger",
     "to_cdp_input_commands",
     "to_vercel_disposition_envelope",
 ]
