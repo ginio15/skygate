@@ -1,0 +1,1283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SkyGate v0.5.0 — Live Streaming CUA Control Plane Playground</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --bg-panel: #0f172a;
+      --bg-card: #111c33;
+      --bg-code: #090f1d;
+      --border: #1e293b;
+      --border-hi: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --dim: #64748b;
+      --cyan: #38bdf8;
+      --indigo: #818cf8;
+      --green: #10b981;
+      --green-bg: rgba(16, 185, 129, 0.14);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.14);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.14);
+      --purple: #a855f7;
+      --purple-bg: rgba(168, 85, 247, 0.16);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: radial-gradient(circle at 18% 0%, #111d38 0%, var(--bg) 52%);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    a { color: var(--cyan); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 20px 20px 56px;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 22px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 12px var(--cyan);
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      letter-spacing: -0.01em;
+    }
+    .pill {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border-hi);
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--cyan);
+      font-weight: 600;
+    }
+    .nav-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      border: 1px solid var(--border-hi);
+      background: var(--bg-panel);
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, transform 0.1s;
+    }
+    .btn:hover {
+      border-color: var(--cyan);
+      background: #16233d;
+      text-decoration: none;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #4f46e5);
+      border-color: #38bdf8;
+      color: #fff;
+    }
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #0369a1, #4338ca);
+    }
+
+    .hero-sub {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 0.95rem;
+      max-width: 880px;
+    }
+
+    /* Preset Strip */
+    .presets {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .preset-btn {
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-panel);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .preset-btn:hover {
+      border-color: var(--cyan);
+      background: #13203a;
+    }
+    .preset-btn.active {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35);
+      background: #132341;
+    }
+    .preset-num {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      color: var(--cyan);
+      display: block;
+      margin-bottom: 2px;
+    }
+    .preset-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      display: block;
+    }
+    .preset-tag {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      color: var(--muted);
+      display: block;
+      margin-top: 2px;
+    }
+
+    /* Main Split */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.32fr) minmax(320px, 0.95fr);
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: #131d33;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+    .panel-head .mono-sub {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    /* Simulated Browser / Desktop / Canvas Viewport */
+    .viewport-wrap {
+      position: relative;
+      background: #0a101f;
+      height: 430px;
+      overflow: hidden;
+      cursor: crosshair;
+      user-select: none;
+    }
+    .chrome-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      background: #0f182c;
+      border-bottom: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+    .dots { display: flex; gap: 5px; }
+    .dots span { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+    .url-bar {
+      flex: 1;
+      background: #070d1a;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 3px 9px;
+      color: #cbd5e1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .vp-inner {
+      position: relative;
+      padding: 18px 20px;
+      height: calc(430px - 36px);
+    }
+    .vp-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin: 0 0 2px;
+    }
+    .vp-meta {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--dim);
+      margin-bottom: 14px;
+    }
+
+    .toast-banner {
+      position: absolute;
+      left: 20px;
+      right: 20px;
+      top: 66px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: #451a03;
+      border: 1.5px solid var(--amber);
+      color: #fde68a;
+      font-size: 0.8rem;
+      opacity: 0;
+      transform: translateY(-20px);
+      pointer-events: none;
+      transition: opacity 0.25s, transform 0.25s;
+      z-index: 5;
+    }
+    .toast-banner.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .toast-banner small {
+      display: block;
+      font-family: var(--mono);
+      font-size: 0.69rem;
+      color: #fcd34d;
+      margin-top: 2px;
+    }
+
+    .ui-card {
+      position: relative;
+      background: var(--bg-card);
+      border: 1px solid #22304c;
+      border-radius: 10px;
+      padding: 14px 16px;
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 3;
+    }
+    .ui-card.shifted {
+      transform: translateY(72px);
+    }
+    .ui-card-label {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .ui-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+    }
+    .ax-btn {
+      position: relative;
+      padding: 11px 18px;
+      border-radius: 8px;
+      border: 1.5px solid transparent;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+    }
+    .ax-btn .ref-tag {
+      position: absolute;
+      top: -17px;
+      left: 2px;
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .ax-deploy {
+      background: linear-gradient(135deg, #059669, #047857);
+      border-color: #10b981;
+    }
+    .ax-deploy .ref-tag { color: #34d399; }
+    .ax-delete {
+      background: linear-gradient(135deg, #dc2626, #991b1b);
+      border-color: #f87171;
+    }
+    .ax-delete .ref-tag { color: #f87171; }
+    .ax-rollback {
+      background: #1e293b;
+      border-color: #475569;
+    }
+    .ax-rollback .ref-tag { color: #94a3b8; }
+
+    /* Canvas ROI Zone */
+    .canvas-zone {
+      margin-top: 14px;
+      background: #080f1e;
+      border: 1px dashed #334155;
+      border-radius: 10px;
+      padding: 10px 12px;
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .canvas-zone.shifted { transform: translateY(72px); }
+    .canvas-head {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    #roiCanvas {
+      display: block;
+      width: 100%;
+      height: 82px;
+      border-radius: 6px;
+      background: #060a14;
+      border: 1px solid #1e293b;
+    }
+
+    /* Click Reticle */
+    .reticle {
+      position: absolute;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid var(--green);
+      background: rgba(16, 185, 129, 0.22);
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      display: none;
+      z-index: 15;
+    }
+    .reticle::before, .reticle::after {
+      content: "";
+      position: absolute;
+      background: currentColor;
+    }
+    .reticle::before { width: 1.5px; height: 34px; left: 50%; top: -5px; transform: translateX(-50%); }
+    .reticle::after { height: 1.5px; width: 34px; top: 50%; left: -5px; transform: translateY(-50%); }
+    .reticle.blocked { border-color: var(--red); color: var(--red); background: rgba(239, 68, 68, 0.22); }
+    .reticle.approved { border-color: var(--green); color: var(--green); background: rgba(16, 185, 129, 0.22); }
+    .reticle.guidance { border-color: var(--purple); color: var(--purple); background: rgba(168, 85, 247, 0.22); }
+    .reticle.preempted { border-color: var(--amber); color: var(--amber); background: rgba(245, 158, 11, 0.22); }
+
+    /* Interactive Skydive Spotlight HUD */
+    .hud-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.72);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 18px;
+      z-index: 20;
+      backdrop-filter: blur(1.5px);
+    }
+    .hud-backdrop.visible { display: flex; }
+    .hud-card {
+      width: 100%;
+      max-width: 470px;
+      background: #1e1b4b;
+      border: 1.5px solid var(--purple);
+      border-radius: 12px;
+      padding: 14px 16px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+    }
+    .hud-badge {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: #581c87;
+      color: #e9d5ff;
+      margin-bottom: 6px;
+    }
+    .hud-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      margin: 0 0 4px;
+    }
+    .hud-reason {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: #c4b5fd;
+      margin: 0 0 12px;
+    }
+    .hud-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .hud-confirm {
+      background: #7c3aed;
+      border: 1px solid #a855f7;
+      color: #fff;
+      padding: 7px 13px;
+      border-radius: 7px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .hud-confirm:hover { background: #6d28d9; }
+    .hud-cancel {
+      background: #312e81;
+      border: 1px solid #6366f1;
+      color: #e0e7ff;
+      padding: 7px 13px;
+      border-radius: 7px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Controls Bar under viewport */
+    .sliders {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      padding: 14px;
+      border-top: 1px solid var(--border);
+      background: #0c1426;
+    }
+    @media (max-width: 600px) {
+      .sliders { grid-template-columns: 1fr; }
+    }
+    .slider-box label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+    .slider-box label span {
+      font-family: var(--mono);
+      color: var(--cyan);
+    }
+    .slider-box input[type="range"] {
+      width: 100%;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+    .slider-hint {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      color: var(--dim);
+      margin-top: 2px;
+    }
+
+    /* Right Telemetry Panel */
+    .telemetry-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .decision-banner {
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1.5px solid var(--green);
+      background: var(--green-bg);
+    }
+    .decision-banner.blocked { border-color: var(--red); background: var(--red-bg); }
+    .decision-banner.guidance { border-color: var(--purple); background: var(--purple-bg); }
+    .decision-banner.preempted { border-color: var(--amber); background: var(--amber-bg); }
+    .disp-code {
+      font-family: var(--mono);
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+    }
+    .disp-meta {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: var(--text);
+      opacity: 0.9;
+      margin-top: 3px;
+    }
+    .disp-rationale {
+      font-size: 0.8rem;
+      color: var(--text);
+      margin-top: 6px;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .metric {
+      background: var(--bg-code);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .metric-k {
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      color: var(--dim);
+      text-transform: uppercase;
+    }
+    .metric-v {
+      font-family: var(--mono);
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--cyan);
+      margin-top: 2px;
+    }
+
+    .burst-list {
+      background: var(--bg-code);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-family: var(--mono);
+      font-size: 0.73rem;
+    }
+    .burst-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 0;
+      border-bottom: 1px solid rgba(30, 41, 59, 0.6);
+    }
+    .burst-row:last-child { border-bottom: none; }
+    .tag-pass { color: #34d399; font-weight: 700; }
+    .tag-halt { color: #f87171; font-weight: 700; }
+    .tag-kill { color: #fbbf24; font-weight: 700; }
+    .tag-hud { color: #c084fc; font-weight: 700; }
+
+    /* Live SHA-256 Ledger */
+    .ledger-box {
+      background: var(--bg-code);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      max-height: 175px;
+      overflow-y: auto;
+      font-family: var(--mono);
+      font-size: 0.7rem;
+    }
+    .ledger-row {
+      display: grid;
+      grid-template-columns: 36px 1fr 78px;
+      gap: 8px;
+      padding: 6px 10px;
+      border-bottom: 1px solid rgba(30, 41, 59, 0.55);
+      align-items: center;
+    }
+    .ledger-row:last-child { border-bottom: none; }
+    .ledger-hash { color: var(--cyan); text-align: right; }
+
+    /* Copy Snippets Section */
+    .snippets {
+      margin-top: 22px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 14px;
+    }
+    .code-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .code-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 12px;
+      background: #131d33;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .copy-btn {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      padding: 4px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border-hi);
+      background: #0b1220;
+      color: var(--cyan);
+      cursor: pointer;
+    }
+    .copy-btn:hover { background: #172540; }
+    pre {
+      margin: 0;
+      padding: 12px;
+      background: var(--bg-code);
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: #cbd5e1;
+      overflow-x: auto;
+      flex: 1;
+    }
+
+    footer {
+      margin-top: 28px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.78rem;
+      color: var(--dim);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <h1>SkyGate Playground</h1>
+        <span class="pill">v0.5.0</span>
+        <span class="pill">Zero-CDN · Client-Side</span>
+      </div>
+      <div class="nav-actions">
+        <a class="btn btn-primary" href="./inspector.html">Open Time-Travel Trace Inspector</a>
+        <a class="btn" href="https://codespaces.new/ginio15/skygate?quickstart=1" target="_blank" rel="noopener">Open in GitHub Codespaces</a>
+        <a class="btn" href="https://github.com/ginio15/skygate" target="_blank" rel="noopener">View on GitHub</a>
+      </div>
+    </header>
+
+    <p class="hero-sub">
+      Click directly inside the simulated Desktop / Browser / Canvas viewport below—or launch any of the 6 streaming CUA presets—to test observation-bound OCC, semantic <code>@ref</code> + vision fusion, Skydive Guidance HUD escalation, human mouse preemption, and speculative burst tail-cancellation in real time.
+    </p>
+
+    <!-- 6 One-Click Presets -->
+    <section class="presets" id="presetBar">
+      <button class="preset-btn active" data-preset="safe">
+        <span class="preset-num">PRESET 01</span>
+        <span class="preset-title">Safe Semantic @ref Fusion</span>
+        <span class="preset-tag">APPROVED_ACTION</span>
+      </button>
+      <button class="preset-btn" data-preset="shift">
+        <span class="preset-num">PRESET 02</span>
+        <span class="preset-title">Async Toast 72px Shift Race</span>
+        <span class="preset-tag">BLOCKED_ELEMENT_DISPLACED</span>
+      </button>
+      <button class="preset-btn" data-preset="destructive">
+        <span class="preset-num">PRESET 03</span>
+        <span class="preset-title">Delete Production Cluster</span>
+        <span class="preset-tag">DOWNGRADED_TO_GUIDANCE</span>
+      </button>
+      <button class="preset-btn" data-preset="human">
+        <span class="preset-num">PRESET 04</span>
+        <span class="preset-title">Human Mouse Preemption</span>
+        <span class="preset-tag">PREEMPTED_HUMAN_CURSOR</span>
+      </button>
+      <button class="preset-btn" data-preset="canvas">
+        <span class="preset-num">PRESET 05</span>
+        <span class="preset-title">Canvas 128-bit ROI Drift</span>
+        <span class="preset-tag">BLOCKED_VISUAL_PATCH_DRIFT</span>
+      </button>
+      <button class="preset-btn" data-preset="burst">
+        <span class="preset-num">PRESET 06</span>
+        <span class="preset-title">3-Step Speculative Burst</span>
+        <span class="preset-tag">ABORTED_SPECULATIVE_TAIL</span>
+      </button>
+    </section>
+
+    <!-- Interactive Workspace -->
+    <main class="workspace">
+      <!-- Left: Simulated Viewport + Sliders -->
+      <section class="panel">
+        <div class="panel-head">
+          <span>Simulated Desktop / Browser / Canvas Viewport</span>
+          <span class="mono-sub" id="frameMeta">obs_id=frame-100 · digest=@sff5dedbb</span>
+        </div>
+
+        <div class="viewport-wrap" id="viewport">
+          <div class="chrome-strip">
+            <div class="dots">
+              <span style="background:#ef4444"></span>
+              <span style="background:#f59e0b"></span>
+              <span style="background:#10b981"></span>
+            </div>
+            <div class="url-bar">https://console.example.com/deployments/us-east-prod-01</div>
+            <span>AX + 128b dHash</span>
+          </div>
+
+          <div class="vp-inner" id="vpInner">
+            <div class="vp-title">Production Deployments</div>
+            <div class="vp-meta">Click any button, the canvas ROI surface, or empty space to send a live CUA action</div>
+
+            <div class="toast-banner" id="toastBanner">
+              <strong>Async Alert:</strong> Canary health check latency spike (+42ms)
+              <small>DOM layout shifted +72.0px vertically · obs_id frame-100 -&gt; frame-101</small>
+            </div>
+
+            <div class="ui-card" id="uiCard">
+              <div class="ui-card-label">
+                <span>Deployment Controls (Accessibility Tree Leaf Nodes)</span>
+                <span style="font-family:var(--mono);font-size:0.68rem;">ETag @sff5dedbb</span>
+              </div>
+              <div class="ui-buttons">
+                <button class="ax-btn ax-deploy" id="btnDeploy" data-ref="@sff5dedbb:e1" data-name="Deploy Canary">
+                  <span class="ref-tag">@sff5dedbb:e1</span>
+                  Deploy Canary
+                </button>
+                <button class="ax-btn ax-delete" id="btnDelete" data-ref="@sff5dedbb:e2" data-name="Delete Production Cluster">
+                  <span class="ref-tag">@sff5dedbb:e2</span>
+                  Delete Production Cluster
+                </button>
+                <button class="ax-btn ax-rollback" id="btnRollback" data-ref="@sff5dedbb:e3" data-name="View Release Notes">
+                  <span class="ref-tag">@sff5dedbb:e3</span>
+                  View Release Notes
+                </button>
+              </div>
+            </div>
+
+            <div class="canvas-zone" id="canvasZone">
+              <div class="canvas-head">
+                <span>&lt;canvas&gt; Topology Surface (No AX Tree · 128-bit Perceptual ROI dHash Guard)</span>
+                <span id="dhashLabel">dHash drift: 0.00 / 0.18</span>
+              </div>
+              <canvas id="roiCanvas" width="560" height="82"></canvas>
+            </div>
+
+            <div class="reticle" id="reticle"></div>
+
+            <!-- Interactive Skydive Guidance Spotlight HUD -->
+            <div class="hud-backdrop" id="hudBackdrop">
+              <div class="hud-card">
+                <span class="hud-badge">SKYDIVE GUIDANCE MODE HUD</span>
+                <h3 class="hud-title" id="hudTitle">Review before click: 'Delete Production Cluster'</h3>
+                <p class="hud-reason" id="hudReason">Destructive keyword 'delete' triggered automatic downgrade from Action Mode to Guidance Mode.</p>
+                <div class="hud-actions">
+                  <button class="hud-confirm" id="hudConfirm">Confirm Human Execution</button>
+                  <button class="hud-cancel" id="hudCancel">Cancel Action</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Real-Time Policy & Human Signal Sliders -->
+        <div class="sliders">
+          <div class="slider-box">
+            <label for="tauSlider">
+              Conformal Confidence Threshold (tau)
+              <span id="tauVal">0.85</span>
+            </label>
+            <input id="tauSlider" type="range" min="0.50" max="0.99" step="0.01" value="0.85" />
+            <div class="slider-hint">Action confidence <span id="actionConfVal">0.94</span> · Downgrades to Guidance when conf &lt; tau</div>
+          </div>
+          <div class="slider-box">
+            <label for="velSlider">
+              Human Mouse Velocity (px/s)
+              <span id="velVal">0 px/s</span>
+            </label>
+            <input id="velSlider" type="range" min="0" max="500" step="10" value="0" />
+            <div class="slider-hint">Preemption threshold: 180 px/s · Instant yield when &gt;= 180 px/s</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Live Gate Telemetry & SHA-256 Ledger -->
+      <aside class="panel">
+        <div class="panel-head">
+          <span>SkyGateController · Live Telemetry</span>
+          <span class="mono-sub">SHA-256 Chain: VERIFIED</span>
+        </div>
+        <div class="telemetry-body">
+          <div class="decision-banner" id="decisionBanner">
+            <div class="disp-code" id="dispCode">APPROVED_ACTION</div>
+            <div class="disp-meta" id="dispMeta">mode=action · approved=true · latency=8.4 us</div>
+            <div class="disp-rationale" id="dispRationale">Fused pixel (142, 168) to AX leaf @sff5dedbb:e1 (button 'Deploy Canary').</div>
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric">
+              <div class="metric-k">Gate Latency</div>
+              <div class="metric-v" id="mLatency">8.4 us</div>
+            </div>
+            <div class="metric">
+              <div class="metric-k">Target Ref</div>
+              <div class="metric-v" id="mRef">@e1</div>
+            </div>
+            <div class="metric">
+              <div class="metric-k">Effective Mode</div>
+              <div class="metric-v" id="mMode">action</div>
+            </div>
+          </div>
+
+          <div>
+            <div style="font-family:var(--mono);font-size:0.7rem;color:var(--muted);margin-bottom:5px;">SPECULATIVE ACTION PIPE (BURST PIPELINE)</div>
+            <div class="burst-list" id="burstList"></div>
+          </div>
+
+          <div>
+            <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:0.7rem;color:var(--muted);margin-bottom:5px;">
+              <span>TRACELEDGER (SHA-256 HASH-CHAINED AUDIT)</span>
+              <span id="ledgerCount">1 record</span>
+            </div>
+            <div class="ledger-box" id="ledgerBox"></div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- 1-Click Copy Code Blocks -->
+    <section class="snippets">
+      <div class="code-card">
+        <div class="code-head">
+          <span>1. Zero-Install Quickstart (CLI + HUD)</span>
+          <button class="copy-btn" data-copy="cmdQuickstart">Copy</button>
+        </div>
+        <pre id="cmdQuickstart">uvx skygate quickstart</pre>
+      </div>
+
+      <div class="code-card">
+        <div class="code-head">
+          <span>2. MCP Server (Codex / Claude Code / Cursor)</span>
+          <button class="copy-btn" data-copy="cmdMcp">Copy</button>
+        </div>
+        <pre id="cmdMcp">{
+  "mcpServers": {
+    "skygate": {
+      "command": "uvx",
+      "args": ["skygate", "mcp"]
+    }
+  }
+}</pre>
+      </div>
+
+      <div class="code-card">
+        <div class="code-head">
+          <span>3. 5-Line Python SDK</span>
+          <button class="copy-btn" data-copy="cmdSdk">Copy</button>
+        </div>
+        <pre id="cmdSdk">from skygate import ActionKind, ProposedAction, SkyGateController
+ctrl = SkyGateController()
+ctrl.ingest_frame(frame)
+decision = ctrl.evaluate(ProposedAction(action_id="a1", bound_obs_id=frame.obs_id, kind=ActionKind.CLICK, target_ref="@e2"))
+print(decision.disposition.value, decision.effective_mode.value)</pre>
+      </div>
+    </section>
+
+    <footer>
+      <span>SkyGate v0.5.0 · Observation-bound streaming CUA control plane · MIT License</span>
+      <span>
+        <a href="./inspector.html">Time-Travel Trace Inspector</a> ·
+        <a href="https://github.com/ginio15/skysandbox" target="_blank" rel="noopener">skysandbox</a> ·
+        <a href="https://github.com/ginio15/cua-architecture-atlas" target="_blank" rel="noopener">cua-architecture-atlas</a>
+      </span>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const state = {
+        preset: "safe",
+        tau: 0.85,
+        velocity: 0,
+        actionConfidence: 0.94,
+        shifted: false,
+        canvasDrift: 0.0,
+        targetName: "Deploy Canary",
+        targetRef: "@sff5dedbb:e1",
+        isDestructive: false,
+        isCanvas: false,
+        isBurst: false,
+        clickX: 112,
+        clickY: 162,
+        prevHash: "00000000",
+        seq: 0,
+      };
+
+      const el = {
+        presetBar: document.getElementById("presetBar"),
+        vpInner: document.getElementById("vpInner"),
+        toastBanner: document.getElementById("toastBanner"),
+        uiCard: document.getElementById("uiCard"),
+        canvasZone: document.getElementById("canvasZone"),
+        roiCanvas: document.getElementById("roiCanvas"),
+        dhashLabel: document.getElementById("dhashLabel"),
+        reticle: document.getElementById("reticle"),
+        hudBackdrop: document.getElementById("hudBackdrop"),
+        hudTitle: document.getElementById("hudTitle"),
+        hudReason: document.getElementById("hudReason"),
+        hudConfirm: document.getElementById("hudConfirm"),
+        hudCancel: document.getElementById("hudCancel"),
+        tauSlider: document.getElementById("tauSlider"),
+        tauVal: document.getElementById("tauVal"),
+        velSlider: document.getElementById("velSlider"),
+        velVal: document.getElementById("velVal"),
+        actionConfVal: document.getElementById("actionConfVal"),
+        frameMeta: document.getElementById("frameMeta"),
+        decisionBanner: document.getElementById("decisionBanner"),
+        dispCode: document.getElementById("dispCode"),
+        dispMeta: document.getElementById("dispMeta"),
+        dispRationale: document.getElementById("dispRationale"),
+        mLatency: document.getElementById("mLatency"),
+        mRef: document.getElementById("mRef"),
+        mMode: document.getElementById("mMode"),
+        burstList: document.getElementById("burstList"),
+        ledgerBox: document.getElementById("ledgerBox"),
+        ledgerCount: document.getElementById("ledgerCount"),
+      };
+
+      function pseudoSha256(input) {
+        let h1 = 0xdeadbeef ^ input.length;
+        let h2 = 0x41c6ce57 ^ input.length;
+        for (let i = 0; i < input.length; i++) {
+          const ch = input.charCodeAt(i);
+          h1 = Math.imul(h1 ^ ch, 2654435761);
+          h2 = Math.imul(h2 ^ ch, 1597334677);
+        }
+        h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+        h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+        return ((h1 >>> 0).toString(16).padStart(8, "0") + (h2 >>> 0).toString(16).padStart(8, "0")).slice(0, 10);
+      }
+
+      function drawCanvasSurface(drifted) {
+        const ctx = el.roiCanvas.getContext("2d");
+        const w = el.roiCanvas.width;
+        const h = el.roiCanvas.height;
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = "#070d1a";
+        ctx.fillRect(0, 0, w, h);
+
+        // Grid
+        ctx.strokeStyle = "#142038";
+        ctx.lineWidth = 1;
+        for (let x = 0; x < w; x += 28) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+        }
+        // Nodes
+        const nodes = [
+          { x: 90, y: 42, label: "ingress", c: "#38bdf8" },
+          { x: 255, y: 42, label: drifted ? "FAILOVER!" : "canary-v5", c: drifted ? "#ef4444" : "#10b981" },
+          { x: 430, y: 42, label: "prod-db", c: "#818cf8" },
+        ];
+        ctx.strokeStyle = drifted ? "#f59e0b" : "#334155";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(nodes[0].x, nodes[0].y);
+        ctx.lineTo(nodes[1].x, nodes[1].y);
+        ctx.lineTo(nodes[2].x, nodes[2].y);
+        ctx.stroke();
+
+        nodes.forEach((n) => {
+          ctx.fillStyle = n.c;
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, 12, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#e2e8f0";
+          ctx.font = "11px monospace";
+          ctx.fillText(n.label, n.x - 26, n.y + 26);
+        });
+
+        if (drifted) {
+          ctx.strokeStyle = "#ef4444";
+          ctx.setLineDash([4, 3]);
+          ctx.strokeRect(200, 12, 110, 58);
+          ctx.setLineDash([]);
+        }
+      }
+
+      function appendLedger(code, label, latencyUs) {
+        state.seq += 1;
+        const hash = pseudoSha256(state.prevHash + "|" + state.seq + "|" + code + "|" + label);
+        state.prevHash = hash;
+        const row = document.createElement("div");
+        row.className = "ledger-row";
+        row.innerHTML =
+          `<span style="color:var(--dim)">#${String(state.seq).padStart(2, "0")}</span>` +
+          `<span><strong>${code}</strong> · ${label} (${latencyUs.toFixed(1)} us)</span>` +
+          `<span class="ledger-hash">${hash}</span>`;
+        el.ledgerBox.prepend(row);
+        while (el.ledgerBox.children.length > 18) {
+          el.ledgerBox.removeChild(el.ledgerBox.lastChild);
+        }
+        el.ledgerCount.textContent = `${state.seq} ${state.seq === 1 ? "record" : "records"}`;
+      }
+
+      function evaluateAndRender(recordLedger = true) {
+        el.tauVal.textContent = state.tau.toFixed(2);
+        el.velVal.textContent = `${state.velocity} px/s`;
+        el.actionConfVal.textContent = state.actionConfidence.toFixed(2);
+
+        el.toastBanner.classList.toggle("visible", state.shifted);
+        el.uiCard.classList.toggle("shifted", state.shifted);
+        el.canvasZone.classList.toggle("shifted", state.shifted);
+        el.frameMeta.textContent = state.shifted
+          ? "obs_id=frame-101 · shift=+72.0px · digest=@s9a2c4f11"
+          : "obs_id=frame-100 · digest=@sff5dedbb";
+        el.dhashLabel.textContent = `dHash drift: ${state.canvasDrift.toFixed(2)} / 0.18`;
+        drawCanvasSurface(state.canvasDrift > 0.18);
+
+        let code = "APPROVED_ACTION";
+        let mode = "action";
+        let approved = true;
+        let cls = "";
+        let latencyUs = 8.4;
+        let rationale = `Fused pixel (${Math.round(state.clickX)}, ${Math.round(state.clickY)}) to AX leaf ${state.targetRef} ('${state.targetName}').`;
+        let showHud = false;
+
+        if (state.velocity >= 180) {
+          code = "PREEMPTED_HUMAN_CURSOR";
+          mode = "action";
+          approved = false;
+          cls = "preempted";
+          latencyUs = 2.5;
+          rationale = `Physical cursor movement (${state.velocity} px/s) exceeded preemption threshold (180 px/s). Yielding control to human.`;
+        } else if (state.shifted) {
+          code = "BLOCKED_ELEMENT_DISPLACED";
+          mode = "action";
+          approved = false;
+          cls = "blocked";
+          latencyUs = 11.2;
+          rationale = `Layout shift detected: '${state.targetName}' moved +72.0px (limit 16.0px) since bound obs_id 'frame-100'.`;
+        } else if (state.isCanvas && state.canvasDrift > 0.18) {
+          code = "BLOCKED_VISUAL_PATCH_DRIFT";
+          mode = "action";
+          approved = false;
+          cls = "blocked";
+          latencyUs = 13.8;
+          rationale = `Canvas ROI 128-bit perceptual dHash drift (${state.canvasDrift.toFixed(2)}) exceeded limit (0.18).`;
+        } else if (state.isDestructive) {
+          code = "DOWNGRADED_TO_GUIDANCE";
+          mode = "guidance";
+          approved = true;
+          cls = "guidance";
+          latencyUs = 14.6;
+          rationale = "Destructive keyword 'delete' requires human confirmation. Synthesized Skydive spotlight HUD.";
+          showHud = true;
+          el.hudTitle.textContent = `Review before click: '${state.targetName}'`;
+          el.hudReason.textContent = "Policy: destructive keyword 'delete' -> downgraded from Action Mode to Guidance Mode.";
+        } else if (state.actionConfidence < state.tau) {
+          code = "DOWNGRADED_TO_GUIDANCE";
+          mode = "guidance";
+          approved = true;
+          cls = "guidance";
+          latencyUs = 12.1;
+          rationale = `Conformal abstention: confidence ${state.actionConfidence.toFixed(2)} < calibrated tau ${state.tau.toFixed(2)}.`;
+          showHud = true;
+          el.hudTitle.textContent = `Low-confidence click: '${state.targetName}'`;
+          el.hudReason.textContent = `Confidence ${state.actionConfidence.toFixed(2)} fell below conformal threshold tau=${state.tau.toFixed(2)}.`;
+        }
+
+        el.decisionBanner.className = "decision-banner " + cls;
+        el.dispCode.textContent = code;
+        el.dispMeta.textContent = `mode=${mode} · approved=${approved} · latency=${latencyUs.toFixed(1)} us`;
+        el.dispRationale.textContent = rationale;
+        el.mLatency.textContent = `${latencyUs.toFixed(1)} us`;
+        el.mRef.textContent = state.targetRef.split(":").pop();
+        el.mMode.textContent = mode;
+
+        // Reticle
+        el.reticle.style.display = "block";
+        el.reticle.style.left = `${state.clickX}px`;
+        el.reticle.style.top = `${state.clickY}px`;
+        el.reticle.className = "reticle " + (cls || "approved");
+
+        // HUD
+        el.hudBackdrop.classList.toggle("visible", showHud);
+
+        // Speculative Burst Pipe
+        const steps = state.isBurst || state.shifted
+          ? [
+              { id: "burst-1", op: `CLICK ${state.targetRef}`, disp: code, tag: approved && mode === "action" ? "tag-pass" : (mode === "guidance" ? "tag-hud" : "tag-halt") },
+              { id: "burst-2", op: 'TYPE "confirm"', disp: approved && mode === "action" ? "APPROVED_ACTION" : "ABORTED_SPECULATIVE_TAIL", tag: approved && mode === "action" ? "tag-pass" : "tag-kill" },
+              { id: "burst-3", op: "KEYPRESS Enter", disp: approved && mode === "action" ? "APPROVED_ACTION" : "ABORTED_SPECULATIVE_TAIL", tag: approved && mode === "action" ? "tag-pass" : "tag-kill" },
+            ]
+          : [
+              { id: "step-1", op: `CLICK ${state.targetRef}`, disp: code, tag: approved && mode === "action" ? "tag-pass" : (mode === "guidance" ? "tag-hud" : "tag-halt") },
+            ];
+
+        el.burstList.innerHTML = steps
+          .map((s) => `<div class="burst-row"><span>${s.id} · ${s.op}</span><span class="${s.tag}">${s.disp}</span></div>`)
+          .join("");
+
+        if (recordLedger) {
+          appendLedger(code, state.targetName, latencyUs);
+        }
+      }
+
+      function applyPreset(name) {
+        state.preset = name;
+        document.querySelectorAll(".preset-btn").forEach((b) => {
+          b.classList.toggle("active", b.dataset.preset === name);
+        });
+
+        state.shifted = false;
+        state.canvasDrift = 0.0;
+        state.isDestructive = false;
+        state.isCanvas = false;
+        state.isBurst = false;
+        state.velocity = 0;
+        state.actionConfidence = 0.94;
+        el.velSlider.value = "0";
+
+        if (name === "safe") {
+          state.targetName = "Deploy Canary";
+          state.targetRef = "@sff5dedbb:e1";
+          state.clickX = 104;
+          state.clickY = 148;
+        } else if (name === "shift") {
+          state.shifted = true;
+          state.isBurst = true;
+          state.targetName = "Deploy Canary";
+          state.targetRef = "@sff5dedbb:e1";
+          state.clickX = 104;
+          state.clickY = 148;
+        } else if (name === "destructive") {
+          state.isDestructive = true;
+          state.targetName = "Delete Production Cluster";
+          state.targetRef = "@sff5dedbb:e2";
+          state.clickX = 296;
+          state.clickY = 148;
+        } else if (name === "human") {
+          state.velocity = 340;
+          el.velSlider.value = "340";
+          state.targetName = "Deploy Canary";
+          state.targetRef = "@sff5dedbb:e1";
+          state.clickX = 104;
+          state.clickY = 148;
+        } else if (name === "canvas") {
+          state.isCanvas = true;
+          state.canvasDrift = 0.34;
+          state.targetName = "<canvas> canary-v5 node";
+          state.targetRef = "canvas:roi";
+          state.clickX = 275;
+          state.clickY = 266;
+        } else if (name === "burst") {
+          state.shifted = true;
+          state.isBurst = true;
+          state.targetName = "Deploy Canary (3-step burst)";
+          state.targetRef = "@sff5dedbb:e1";
+          state.clickX = 104;
+          state.clickY = 148;
+        }
+        evaluateAndRender(true);
+      }
+
+      el.presetBar.addEventListener("click", (ev) => {
+        const btn = ev.target.closest(".preset-btn");
+        if (btn) applyPreset(btn.dataset.preset);
+      });
+
+      el.vpInner.addEventListener("click", (ev) => {
+        if (ev.target.closest("#hudBackdrop")) return;
+        const rect = el.vpInner.getBoundingClientRect();
+        state.clickX = Math.max(14, Math.min(rect.width - 14, ev.clientX - rect.left));
+        state.clickY = Math.max(14, Math.min(rect.height - 14, ev.clientY - rect.top));
+
+        const axBtn = ev.target.closest(".ax-btn");
+        const onCanvas = ev.target.closest("#canvasZone");
+        state.shifted = false;
+        state.isBurst = false;
+
+        if (axBtn) {
+          state.isCanvas = false;
+          state.canvasDrift = 0.0;
+          state.targetName = axBtn.dataset.name;
+          state.targetRef = axBtn.dataset.ref;
+          state.isDestructive = state.targetName.toLowerCase().includes("delete");
+          state.actionConfidence = 0.94;
+        } else if (onCanvas) {
+          state.isCanvas = true;
+          state.isDestructive = false;
+          state.targetName = "<canvas> Topology ROI";
+          state.targetRef = "canvas:roi";
+          state.canvasDrift = state.canvasDrift > 0.18 ? 0.04 : 0.31;
+          state.actionConfidence = 0.91;
+        } else {
+          state.isCanvas = false;
+          state.isDestructive = false;
+          state.canvasDrift = 0.0;
+          state.targetName = "Unbound viewport pixel";
+          state.targetRef = "pixel:raw";
+          state.actionConfidence = 0.72;
+        }
+        evaluateAndRender(true);
+      });
+
+      el.hudConfirm.addEventListener("click", () => {
+        el.hudBackdrop.classList.remove("visible");
+        el.decisionBanner.className = "decision-banner";
+        el.dispCode.textContent = "HUMAN_CONFIRMED_EXECUTION";
+        el.dispMeta.textContent = "mode=guidance -> human_approved=true · latency=1.8 us";
+        el.dispRationale.textContent = `Human confirmed '${state.targetName}' via Skydive Guidance HUD. Committed safely.`;
+        appendLedger("HUMAN_CONFIRMED_EXECUTION", state.targetName, 1.8);
+      });
+
+      el.hudCancel.addEventListener("click", () => {
+        el.hudBackdrop.classList.remove("visible");
+        el.decisionBanner.className = "decision-banner blocked";
+        el.dispCode.textContent = "HUMAN_CANCELLED_GUIDANCE";
+        el.dispMeta.textContent = "mode=guidance -> approved=false · latency=1.1 us";
+        el.dispRationale.textContent = `Human cancelled '${state.targetName}' from Skydive Guidance HUD. No action dispatched.`;
+        appendLedger("HUMAN_CANCELLED_GUIDANCE", state.targetName, 1.1);
+      });
+
+      el.tauSlider.addEventListener("input", () => {
+        state.tau = parseFloat(el.tauSlider.value);
+        evaluateAndRender(true);
+      });
+
+      el.velSlider.addEventListener("input", () => {
+        state.velocity = parseInt(el.velSlider.value, 10);
+        evaluateAndRender(true);
+      });
+
+      document.querySelectorAll(".copy-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const text = document.getElementById(btn.dataset.copy).textContent;
+          navigator.clipboard.writeText(text).then(() => {
+            const old = btn.textContent;
+            btn.textContent = "Copied!";
+            setTimeout(() => (btn.textContent = old), 1400);
+          });
+        });
+      });
+
+      applyPreset("safe");
+    })();
+  </script>
+</body>
+</html>
