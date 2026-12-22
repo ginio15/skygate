@@ -117,6 +117,10 @@ class ObservationFrame(BaseModel):
     viewport_height: int = Field(default=1080, ge=1)
     ax_nodes: tuple[AXNode, ...] = ()
     visual_hash: str | None = None
+    roi_patches: dict[str, str] = Field(
+        default_factory=dict,
+        description="Optional map of ROI keys (e.g. 'x,y', 'target', or 'canvas') to 128-bit perceptual dHash hex strings.",
+    )
     state_digest: str = ""
 
 
@@ -175,6 +179,7 @@ class DispositionCode(str, Enum):
     BLOCKED_UNKNOWN_OBSERVATION = "BLOCKED_UNKNOWN_OBSERVATION"
     BLOCKED_STALE_REF = "BLOCKED_STALE_REF"
     BLOCKED_ELEMENT_DISPLACED = "BLOCKED_ELEMENT_DISPLACED"
+    BLOCKED_VISUAL_PATCH_DRIFT = "BLOCKED_VISUAL_PATCH_DRIFT"
     BLOCKED_WINDOW_FOCUS_DRIFT = "BLOCKED_WINDOW_FOCUS_DRIFT"
     BLOCKED_APP_POLICY = "BLOCKED_APP_POLICY"
     BLOCKED_ORIGIN_POLICY = "BLOCKED_ORIGIN_POLICY"
@@ -235,6 +240,12 @@ class GatePolicy(BaseModel):
 
     max_observation_age_ms: int = Field(default=450, ge=0)
     max_element_displacement_px: float = Field(default=16.0, ge=0.0)
+    max_visual_patch_drift: float = Field(
+        default=0.22,
+        ge=0.0,
+        le=1.0,
+        description="Maximum normalized 128-bit dHash Hamming drift allowed on canvas/ROI patches.",
+    )
     ambiguity_radius_px: float = Field(default=8.0, ge=0.0)
     snap_radius_px: float = Field(default=20.0, ge=0.0)
     human_cursor_preempt_px_s: float = Field(default=180.0, ge=0.0)

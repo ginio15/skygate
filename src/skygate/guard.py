@@ -17,6 +17,7 @@ from skygate.models import (
     ObservationFrame,
     ProposedAction,
 )
+from skygate.perceptual import patch_drift_ratio
 from skygate.snapshot import compute_state_digest, diff_frames
 
 
@@ -248,7 +249,7 @@ class SkyGateController:
                 retry_hint=f"Request a fresh AX snapshot from '{live.obs_id}' and re-target.",
             )
 
-        # 5. Cross-frame element displacement check (guards against async toast/modal layout shifts)
+        # 5. Cross-frame element displacement & perceptual ROI patch drift checks
         if bound.obs_id != live.obs_id:
             displacement_err = self._check_element_displacement(
                 action, bound, live, fused, frame_diff.displaced_refs
@@ -261,6 +262,16 @@ class SkyGateController:
                     fused=fused,
                     rationale=displacement_err,
                     retry_hint=f"Target moved between '{bound.obs_id}' and '{live.obs_id}'; re-ground on live frame.",
+                )
+            visual_err = self._check_visual_patch_drift(action, bound, live)
+            if visual_err is not None:
+                return make_decision(
+                    approved=False,
+                    mode=ExecutionMode.ACTION,
+                    disposition=DispositionCode.BLOCKED_VISUAL_PATCH_DRIFT,
+                    fused=fused,
+                    rationale=visual_err,
+                    retry_hint=f"Visual pixels around target drifted between '{bound.obs_id}' and '{live.obs_id}'; re-capture frame.",
                 )
 
         # 6. Destructive intent & confidence dual-mode escalation (Skydive Action vs. Guidance Mode)
@@ -404,4 +415,29 @@ class SkyGateController:
                     f"Element '{fused.name or fused.matched_ref}' displaced by {moved_px:.1f}px "
                     f"(limit {self.policy.max_element_displacement_px:.1f}px) between '{bound.obs_id}' and '{live.obs_id}'."
                 )
+        return None
+
+    def _check_visual_patch_drift(
+        self,
+        action: ProposedAction,
+        bound: ObservationFrame,
+        live: ObservationFrame,
+    ) -> str | None:
+        if not bound.roi_patches or not live.roi_patches:
+            return None
+        candidate_keys: list[str] = []
+        if action.x is not None and action.y is not None:
+            candidate_keys.append(f"{action.x},{action.y}")
+        candidate_keys.extend(["target", "canvas"])
+
+        for key in candidate_keys:
+            h_bound = bound.roi_patches.get(key)
+            h_live = live.roi_patches.get(key)
+            if h_bound and h_live and len(h_bound) == len(h_live):
+                drift = patch_drift_ratio(h_bound, h_live)
+                if drift > self.policy.max_visual_patch_drift:
+                    return (
+                        f"Perceptual ROI drift on '{key}': 128-bit dHash shifted by {drift:.1%} "
+                        f"(limit {self.policy.max_visual_patch_drift:.1%}) between '{bound.obs_id}' and '{live.obs_id}'."
+                    )
         return None

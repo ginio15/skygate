@@ -5,7 +5,16 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from skygate.models import ActionKind, AXNode, ObservationFrame, ProposedAction, Rect
+from skygate.models import (
+    ActionKind,
+    AXNode,
+    DispositionCode,
+    ExecutionMode,
+    GateDecision,
+    ObservationFrame,
+    ProposedAction,
+    Rect,
+)
 from skygate.snapshot import build_observation_frame
 
 _UITARS_BOX_RE = re.compile(r"\(\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*\)")
@@ -70,13 +79,21 @@ def from_openai_computer_call(
     )
 
 
+def _flatten_vercel_tree(tree: dict[str, Any], out: list[dict[str, Any]]) -> None:
+    """Recursively flatten a vercel-labs/agent-desktop v2.7 ``data.tree`` hierarchy."""
+    out.append(tree)
+    for child in tree.get("children") or ():
+        if isinstance(child, dict):
+            _flatten_vercel_tree(child, out)
+
+
 def from_vercel_agent_snapshot(
     envelope: dict[str, Any],
     *,
     timestamp_ms: int = 0,
     sequence_no: int = 0,
 ) -> ObservationFrame:
-    """Ingest a ``vercel-labs/agent-desktop`` or ``agent-browser`` JSON snapshot envelope."""
+    """Ingest a ``vercel-labs/agent-desktop`` (v2.6/v2.7 recursive tree) or ``agent-browser`` JSON envelope."""
     data = envelope.get("data", envelope)
     obs_id = str(data.get("snapshot_id") or envelope.get("snapshot_id") or "vercel-snap")
     app_name = str(data.get("app") or data.get("app_name") or "Browser")
@@ -84,17 +101,29 @@ def from_vercel_agent_snapshot(
     url_origin = data.get("origin") or data.get("url_origin")
     viewport = data.get("viewport") or {}
 
-    raw_nodes = data.get("nodes") or data.get("elements") or []
+    raw_nodes: list[dict[str, Any]] = []
+    if isinstance(data.get("tree"), dict):
+        _flatten_vercel_tree(data["tree"], raw_nodes)
+        if not window_title and data["tree"].get("name"):
+            window_title = str(data["tree"]["name"])
+    else:
+        raw_nodes = list(data.get("nodes") or data.get("elements") or [])
+
     ax_nodes: list[AXNode] = []
     for idx, item in enumerate(raw_nodes, start=1):
         b = item.get("bounds") or item.get("rect") or {}
         rect = Rect(
             x=int(b.get("x", 0)),
             y=int(b.get("y", 0)),
-            width=max(0, int(b.get("width", b.get("w", 0)))),
-            height=max(0, int(b.get("height", b.get("h", 0)))),
+            width=max(0, int(b.get("width", b.get("w", 100)))),
+            height=max(0, int(b.get("height", b.get("h", 32)))),
         )
-        ref = str(item.get("ref") or f"@e{idx}")
+        ref = str(item.get("ref_id") or item.get("ref") or f"@e{idx}")
+        avail = item.get("available_actions")
+        interactive = bool(item.get("interactive", True if avail is None else len(avail) > 0))
+        attrs: dict[str, Any] = {}
+        if isinstance(avail, list):
+            attrs["available_actions"] = [str(a) for a in avail]
         ax_nodes.append(
             AXNode(
                 ref=ref,
@@ -104,7 +133,8 @@ def from_vercel_agent_snapshot(
                 bounds=rect,
                 enabled=bool(item.get("enabled", True)),
                 focused=bool(item.get("focused", False)),
-                interactive=bool(item.get("interactive", True)),
+                interactive=interactive,
+                attributes=attrs,
             )
         )
 
@@ -120,6 +150,48 @@ def from_vercel_agent_snapshot(
         ax_nodes=ax_nodes,
         scope_refs=not any(":" in n.ref for n in ax_nodes),
     )
+
+
+def to_vercel_disposition_envelope(
+    decision: GateDecision, *, command: str = "click"
+) -> dict[str, Any]:
+    """Serialize a SkyGate GateDecision into a ``vercel-labs/agent-desktop`` v2.7 JSON envelope."""
+    if decision.approved and decision.effective_mode == ExecutionMode.ACTION:
+        return {
+            "version": "2.7",
+            "ok": True,
+            "command": command,
+            "data": {
+                "action_id": decision.action_id,
+                "disposition": {"delivery": "delivered_unverified", "retry": "unsafe"},
+                "fused_target": decision.fused_target.model_dump(mode="json")
+                if decision.fused_target
+                else None,
+            },
+        }
+    return {
+        "version": "2.7",
+        "ok": decision.approved,
+        "command": command,
+        "error": {
+            "code": decision.disposition.value,
+            "message": decision.rationale,
+            "suggestion": decision.retry_hint
+            or "Re-snapshot and confirm with user before retrying.",
+            "disposition": {
+                "delivery": "not_delivered",
+                "retry": "safe"
+                if decision.disposition
+                in {
+                    DispositionCode.BLOCKED_STALE_REF,
+                    DispositionCode.BLOCKED_STALE_OBSERVATION,
+                    DispositionCode.BLOCKED_ELEMENT_DISPLACED,
+                    DispositionCode.BLOCKED_VISUAL_PATCH_DRIFT,
+                }
+                else "unsafe",
+            },
+        },
+    }
 
 
 def from_vercel_ref_command(cmd: dict[str, Any]) -> ProposedAction:

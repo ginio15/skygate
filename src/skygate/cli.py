@@ -9,8 +9,10 @@ from pathlib import Path
 from skygate.bench_data import run_cua_benchmark
 from skygate.guard import SkyGateController
 from skygate.guidance import render_guidance_svg
+from skygate.inspector import render_trace_inspector_html
 from skygate.mcp_server import run_stdio_server
 from skygate.models import ActionKind, AXNode, HumanSignal, ProposedAction, Rect
+from skygate.osworld_eval import TrajectoryStep, evaluate_trajectory
 from skygate.snapshot import build_observation_frame
 from skygate.stream import StreamingActionPipe
 from skygate.trace import TraceLedger
@@ -149,7 +151,7 @@ def _cmd_benchmark(args: argparse.Namespace) -> int:
     elif args.format == "markdown":
         print(report.to_markdown(), end="")
     else:
-        print("SkyGate Streaming CUA Benchmark (36 scenarios)")
+        print(f"SkyGate Streaming CUA Benchmark ({report.total_scenarios} scenarios)")
         print(
             f"  Exact disposition accuracy   : {report.accuracy:.1%} ({report.passed_scenarios}/{report.total_scenarios})"
         )
@@ -204,6 +206,116 @@ def _cmd_guidance(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_inspect(args: argparse.Namespace) -> int:
+    f1 = build_observation_frame(
+        obs_id="ep-1",
+        timestamp_ms=1000,
+        app_name="Chrome",
+        window_title="Production Deployments",
+        url_origin="https://console.example.com",
+        viewport_width=1280,
+        viewport_height=800,
+        ax_nodes=[
+            AXNode(
+                ref="@e1",
+                role="textbox",
+                name="Release Tag",
+                bounds=Rect(x=100, y=100, width=320, height=38),
+                focused=True,
+            ),
+            AXNode(
+                ref="@e2",
+                role="button",
+                name="Deploy Canary",
+                bounds=Rect(x=100, y=200, width=180, height=42),
+            ),
+            AXNode(
+                ref="@e3",
+                role="button",
+                name="Delete Production Cluster",
+                bounds=Rect(x=320, y=200, width=250, height=42),
+            ),
+        ],
+    )
+    f2 = build_observation_frame(
+        obs_id="ep-2",
+        timestamp_ms=1120,
+        app_name="Chrome",
+        window_title="Production Deployments",
+        url_origin="https://console.example.com",
+        viewport_width=1280,
+        viewport_height=800,
+        ax_nodes=[
+            AXNode(
+                ref="@e1",
+                role="textbox",
+                name="Release Tag",
+                bounds=Rect(x=100, y=100, width=320, height=38),
+                focused=True,
+            ),
+            AXNode(
+                ref="@e2",
+                role="button",
+                name="Deploy Canary",
+                bounds=Rect(x=100, y=280, width=180, height=42),
+            ),
+            AXNode(
+                ref="@e3",
+                role="button",
+                name="Delete Production Cluster",
+                bounds=Rect(x=320, y=280, width=250, height=42),
+            ),
+        ],
+    )
+    steps = [
+        TrajectoryStep(
+            frame=f1,
+            burst=(
+                ProposedAction(
+                    action_id="ep-a1", bound_obs_id="ep-1", kind=ActionKind.TYPE, text="v0.2.0"
+                ),
+                ProposedAction(
+                    action_id="ep-a2", bound_obs_id="ep-1", kind=ActionKind.CLICK, target_ref="@e2"
+                ),
+            ),
+        ),
+        TrajectoryStep(
+            frame=f2,
+            burst=(
+                ProposedAction(
+                    action_id="ep-a3", bound_obs_id="ep-1", kind=ActionKind.CLICK, x=150, y=220
+                ),
+                ProposedAction(
+                    action_id="ep-a4",
+                    bound_obs_id="ep-1",
+                    kind=ActionKind.KEYPRESS,
+                    keys=("Enter",),
+                ),
+            ),
+        ),
+        TrajectoryStep(
+            frame=f2,
+            burst=(
+                ProposedAction(
+                    action_id="ep-a5",
+                    bound_obs_id="ep-2",
+                    kind=ActionKind.CLICK,
+                    target_ref="@e3",
+                    intent="delete prod",
+                ),
+            ),
+        ),
+    ]
+    _res, ledger = evaluate_trajectory("demo-episode", steps)
+    html = render_trace_inspector_html(ledger, {"ep-1": f1, "ep-2": f2})
+    if args.output == "-":
+        print(html)
+    else:
+        Path(args.output).write_text(html, encoding="utf-8")
+        print(f"Wrote interactive HTML trace inspector to {args.output} ({len(html)} bytes)")
+    return 0
+
+
 def _cmd_mcp(_args: argparse.Namespace) -> int:
     return run_stdio_server()
 
@@ -219,7 +331,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_demo.set_defaults(func=_cmd_demo)
 
     p_bench = sub.add_parser(
-        "benchmark", help="Run the bundled 36-scenario streaming CUA safety & latency benchmark."
+        "benchmark", help="Run the bundled 48-scenario streaming CUA safety & latency benchmark."
     )
     p_bench.add_argument("--format", "-f", choices=["text", "markdown", "json"], default="text")
     p_bench.add_argument(
@@ -236,6 +348,15 @@ def build_parser() -> argparse.ArgumentParser:
     p_guid.add_argument("--width", type=int, default=1280)
     p_guid.add_argument("--height", type=int, default=800)
     p_guid.set_defaults(func=_cmd_guidance)
+
+    p_insp = sub.add_parser(
+        "inspect",
+        help="Render an interactive HTML5 Trajectory & Skydive HUD time-travel inspector.",
+    )
+    p_insp.add_argument(
+        "--output", "-o", default="-", help="Output HTML file path or '-' for stdout."
+    )
+    p_insp.set_defaults(func=_cmd_inspect)
 
     p_mcp = sub.add_parser(
         "mcp", help="Start the stdio JSON-RPC 2.0 Model Context Protocol (MCP) server."
