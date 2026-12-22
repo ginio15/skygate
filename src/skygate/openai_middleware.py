@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict
 
 from skygate.adapters import from_openai_computer_call
 from skygate.guard import SkyGateController
+from skygate.guidance import build_guidance_overlay
 from skygate.models import (
     DispositionCode,
     ExecutionMode,
@@ -16,7 +17,9 @@ from skygate.models import (
     HumanSignal,
     ObservationFrame,
     ProposedAction,
+    Rect,
 )
+from skygate.prompt_shield import PromptShield, ShieldScanResult
 from skygate.trace import TraceLedger
 
 ExecutorFn = Callable[[ProposedAction, GateDecision], dict[str, Any] | None]
@@ -120,15 +123,50 @@ class SkyGateResponsesMiddleware:
         controller: SkyGateController | None = None,
         *,
         ledger: TraceLedger | None = None,
+        enable_prompt_shield: bool = True,
+        prompt_shield: PromptShield | None = None,
     ) -> None:
         self.controller: SkyGateController = (
             controller if controller is not None else SkyGateController()
         )
         self.ledger: TraceLedger = ledger if ledger is not None else TraceLedger()
+        self.enable_prompt_shield: bool = enable_prompt_shield
+        self.prompt_shield: PromptShield = (
+            prompt_shield if prompt_shield is not None else PromptShield()
+        )
+        self.last_shield_scan: ShieldScanResult | None = None
+        self._tainted_refs: set[str] = set()
+        self._tainted_bounds: tuple[Rect, ...] = ()
 
     def ingest_frame(self, frame: ObservationFrame) -> None:
         """Ingest a live observation frame into the underlying SkyGateController."""
         self.controller.ingest_frame(frame)
+        if self.enable_prompt_shield:
+            scan = self.prompt_shield.scan_frame(frame)
+            self.last_shield_scan = scan
+            tainted_set = set(scan.tainted_refs)
+            tainted_local = {n.local_ref for n in frame.ax_nodes if n.ref in tainted_set}
+            self._tainted_refs = tainted_set | tainted_local
+            self._tainted_bounds = tuple(n.bounds for n in frame.ax_nodes if n.ref in tainted_set)
+        else:
+            self.last_shield_scan = None
+            self._tainted_refs = set()
+            self._tainted_bounds = ()
+
+    def _targets_tainted_node(self, action: ProposedAction, decision: GateDecision) -> bool:
+        if not self.enable_prompt_shield or not self._tainted_refs:
+            return False
+        if (
+            decision.fused_target is not None
+            and decision.fused_target.matched_ref is not None
+            and decision.fused_target.matched_ref in self._tainted_refs
+        ):
+            return True
+        if action.target_ref is not None and action.target_ref in self._tainted_refs:
+            return True
+        if action.x is not None and action.y is not None:
+            return any(rect.contains(action.x, action.y) for rect in self._tainted_bounds)
+        return False
 
     def _translate_call(
         self,
@@ -158,6 +196,30 @@ class SkyGateResponsesMiddleware:
         """Gate, audit, and optionally execute a single OpenAI ``computer_call`` item."""
         call_id, action = self._translate_call(call_item, bound_obs_id=bound_obs_id)
         decision = self.controller.evaluate(action, human=human)
+        if (
+            decision.approved
+            and decision.effective_mode == ExecutionMode.ACTION
+            and self._targets_tainted_node(action, decision)
+        ):
+            overlay = build_guidance_overlay(
+                action=action,
+                fused=decision.fused_target,
+                safety_reason="PromptShield flagged untrusted prompt-injection content on the targeted UI element.",
+                badge_label="PROMPT SHIELD",
+            )
+            decision = decision.model_copy(
+                update={
+                    "approved": False,
+                    "effective_mode": ExecutionMode.GUIDANCE,
+                    "disposition": DispositionCode.DOWNGRADED_TO_GUIDANCE,
+                    "rationale": (
+                        "Downgraded to Guidance Mode: PromptShield flagged indirect "
+                        "prompt-injection or Unicode spoofing on the targeted UI element."
+                    ),
+                    "retry_hint": "Inspect the flagged UI element before confirming manually.",
+                    "guidance_overlay": overlay,
+                }
+            )
         trace_entry = self.ledger.record(_trace_frame(self.controller), action, decision)
 
         can_execute = decision.approved and decision.effective_mode == ExecutionMode.ACTION

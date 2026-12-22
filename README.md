@@ -2,13 +2,14 @@
 
 **The ~10 µs deterministic safety, observation-binding, and Skydive Guidance HUD control plane for real-time Computer-Use Agents.**
 
+[![PyPI](https://img.shields.io/pypi/v/skygate?style=for-the-badge&logo=pypi&logoColor=white&color=f59e0b)](https://pypi.org/project/skygate/)
 [![Try Live in Browser](https://img.shields.io/badge/Try%20Live-Browser%20Playground-0ea5e9?style=for-the-badge)](https://ginio15.github.io/skygate/)
 [![Open in Codespaces](https://img.shields.io/badge/Open%20in-GitHub%20Codespaces-6366f1?style=for-the-badge&logo=github)](https://codespaces.new/ginio15/skygate?quickstart=1)
 [![CI Passing](https://img.shields.io/github/actions/workflow/status/ginio15/skygate/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/ginio15/skygate/actions/workflows/ci.yml)
 [![Python 3.10-3.13](https://img.shields.io/badge/python-3.10--3.13-3b82f6?style=for-the-badge)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-10b981?style=for-the-badge)](LICENSE)
 
-![SkyGate Live Demo](assets/skygate_hero.svg)
+![SkyGate Live Demo](https://raw.githubusercontent.com/ginio15/skygate/main/assets/skygate_hero.svg)
 
 ---
 
@@ -72,8 +73,9 @@ flowchart LR
 | **Binary 60fps ROI Sideband & Conformal Calibration** *(v0.3.0)* | `ScreenCaptureKit` / `Xshm`, distribution-free safety | CRC32-protected `SKYG` binary packet codec (`roi_sideband`) and finite-sample split conformal calibration (`skygate calibrate`) bounding false-autonomous execution risk at level `alpha`. |
 | **1-Command Quickstart & Live Playground** *(v0.5.0)* | Zero-friction developer onboarding | `uvx skygate quickstart` runs the live demo, exports & opens the interactive HTML5 HUD trace inspector, and prints ready-to-paste MCP JSON. |
 | **WebRTC SCTP Sideband Bridge** *(v0.6.0, Issue #6 shipped)* | Low-latency remote desktop / browser CUA streaming | CRC32-protected `SKDC` data-channel envelope (`webrtc_bridge`) multiplexing 60fps `SKYG` ROI packets, `GuidanceOverlay` HUDs, `HumanSignal` preemptions, `GateDecision`s, and heartbeat RTT/RFC 3550 jitter telemetry. |
-| **Reusable GitHub Action & CI Trajectory Auditor** *(v0.6.0)* | CI/CD CUA safety regression & tamper-evident replay gates | Composite Action (`uses: ginio15/skygate@v0.6.0`) and `skygate audit <trace.jsonl>` verify SHA-256 `TraceLedger` chains, enforce `max-unsafe-approved` budgets, and emit GitHub Step Summary Markdown tables. |
+| **Reusable GitHub Action & CI Trajectory Auditor** *(v0.6.0)* | CI/CD CUA safety regression & tamper-evident replay gates | Composite Action (`uses: ginio15/skygate@v0.8.0`) and `skygate audit <trace.jsonl>` verify SHA-256 `TraceLedger` chains, enforce `max-unsafe-approved` budgets, and emit GitHub Step Summary Markdown tables. |
 | **OpenAI Responses API Middleware** *(v0.7.0)* | OpenAI Responses API `computer_call` / `computer_call_output` loops | Drop-in `SkyGateResponsesMiddleware` gates `computer_call` items fail-closed, only invokes your executor & acknowledges `pending_safety_checks` in `ACTION` mode, emits Guidance HUD JSON on downgrade, logs to `TraceLedger`, and halts speculative remaining calls on barriers. |
+| **Indirect Prompt-Injection AX Firewall (`PromptShield`)** *(v0.8.0)* | Untrusted DOM / AX labels & Unicode bidi spoofing | Sub-5 µs `PromptShield` scans and sanitizes zero-width/bidi spoofing, instruction-override directives, and shell/exfil lures while preserving `@ref` structure, and automatically downgrades tainted `computer_call` clicks in `SkyGateResponsesMiddleware` to Guidance Mode. |
 
 ---
 
