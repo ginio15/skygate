@@ -7,15 +7,16 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from skygate.bench_data import run_cua_benchmark
+from skygate.calibration import CalibrationSample, calibrate_confidence_threshold
 from skygate.guard import SkyGateController
 from skygate.guidance import render_guidance_svg
 from skygate.inspector import render_trace_inspector_html
 from skygate.mcp_server import run_stdio_server
-from skygate.models import ActionKind, AXNode, HumanSignal, ProposedAction, Rect
+from skygate.models import ActionKind, AXNode, DispositionCode, HumanSignal, ProposedAction, Rect
 from skygate.osworld_eval import TrajectoryStep, evaluate_trajectory
 from skygate.snapshot import build_observation_frame
 from skygate.stream import StreamingActionPipe
-from skygate.trace import TraceLedger
+from skygate.trace import TraceEntry, TraceLedger
 
 
 def _cmd_demo(_args: argparse.Namespace) -> int:
@@ -316,6 +317,68 @@ def _cmd_inspect(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_calibrate(args: argparse.Namespace) -> int:
+    samples: list[CalibrationSample] = []
+    if args.ledger is not None:
+        raw_lines = Path(args.ledger).read_text(encoding="utf-8").splitlines()
+        for line in raw_lines:
+            stripped = line.strip()
+            if not stripped:
+                continue
+            entry = TraceEntry.model_validate_json(stripped)
+            samples.append(
+                CalibrationSample(
+                    confidence=entry.action.confidence,
+                    safe_for_autonomous_commit=(
+                        entry.decision.disposition == DispositionCode.APPROVED_ACTION
+                    ),
+                    scenario_id=entry.action.action_id,
+                )
+            )
+    else:
+        # Built-in 24-sample streaming calibration corpus (14 safe commits, 10 drifted/unsafe)
+        safe_confs = [
+            0.99,
+            0.97,
+            0.96,
+            0.95,
+            0.94,
+            0.93,
+            0.92,
+            0.91,
+            0.90,
+            0.89,
+            0.88,
+            0.87,
+            0.86,
+            0.85,
+        ]
+        unsafe_confs = [0.51, 0.58, 0.63, 0.67, 0.71, 0.75, 0.78, 0.80, 0.82, 0.84]
+        samples.extend(
+            CalibrationSample(confidence=c, safe_for_autonomous_commit=True, scenario_id=f"s-{i}")
+            for i, c in enumerate(safe_confs, start=1)
+        )
+        samples.extend(
+            CalibrationSample(confidence=c, safe_for_autonomous_commit=False, scenario_id=f"u-{i}")
+            for i, c in enumerate(unsafe_confs, start=1)
+        )
+
+    report = calibrate_confidence_threshold(samples, target_risk_alpha=args.alpha)
+    if args.json:
+        print(report.model_dump_json(indent=2))
+    else:
+        print("SkyGate Split Conformal Risk Calibration")
+        print(f"  Target risk alpha            : {report.target_risk_alpha:.3f}")
+        print(
+            f"  Samples (total / unsafe)     : {report.sample_count} / {report.unsafe_sample_count}"
+        )
+        print(f"  Finite-sample quantile       : {report.finite_sample_quantile:.4f}")
+        print(f"  Recommended min_confidence   : {report.recommended_min_confidence:.4f}")
+        print(f"  Empirical false-auto rate    : {report.empirical_false_autonomous_rate:.2%}")
+        print(f"  Abstention-to-guidance rate  : {report.abstention_to_guidance_rate:.2%}")
+    return 0
+
+
 def _cmd_mcp(_args: argparse.Namespace) -> int:
     return run_stdio_server()
 
@@ -331,7 +394,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_demo.set_defaults(func=_cmd_demo)
 
     p_bench = sub.add_parser(
-        "benchmark", help="Run the bundled 48-scenario streaming CUA safety & latency benchmark."
+        "benchmark", help="Run the bundled 56-scenario streaming CUA safety & latency benchmark."
     )
     p_bench.add_argument("--format", "-f", choices=["text", "markdown", "json"], default="text")
     p_bench.add_argument(
@@ -357,6 +420,24 @@ def build_parser() -> argparse.ArgumentParser:
         "--output", "-o", default="-", help="Output HTML file path or '-' for stdout."
     )
     p_insp.set_defaults(func=_cmd_inspect)
+
+    p_cal = sub.add_parser(
+        "calibrate",
+        help="Compute a finite-sample split conformal min_autonomous_confidence threshold.",
+    )
+    p_cal.add_argument(
+        "--alpha",
+        type=float,
+        default=0.05,
+        help="Target false-autonomous risk level in (0, 1) (default: 0.05).",
+    )
+    p_cal.add_argument(
+        "--ledger",
+        default=None,
+        help="Optional TraceLedger JSONL file path; uses bundled corpus if omitted.",
+    )
+    p_cal.add_argument("--json", action="store_true", help="Emit machine-readable JSON output.")
+    p_cal.set_defaults(func=_cmd_calibrate)
 
     p_mcp = sub.add_parser(
         "mcp", help="Start the stdio JSON-RPC 2.0 Model Context Protocol (MCP) server."
