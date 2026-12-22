@@ -1,0 +1,255 @@
+"""Command-line interface for SkyGate."""
+
+from __future__ import annotations
+
+import argparse
+from collections.abc import Sequence
+from pathlib import Path
+
+from skygate.bench_data import run_cua_benchmark
+from skygate.guard import SkyGateController
+from skygate.guidance import render_guidance_svg
+from skygate.mcp_server import run_stdio_server
+from skygate.models import ActionKind, AXNode, HumanSignal, ProposedAction, Rect
+from skygate.snapshot import build_observation_frame
+from skygate.stream import StreamingActionPipe
+from skygate.trace import TraceLedger
+
+
+def _cmd_demo(_args: argparse.Namespace) -> int:
+    controller = SkyGateController()
+    ledger = TraceLedger()
+
+    frame_1 = build_observation_frame(
+        obs_id="frame-100",
+        timestamp_ms=1000,
+        app_name="Chrome",
+        window_title="Production Deployments",
+        url_origin="https://console.example.com",
+        ax_nodes=[
+            AXNode(
+                ref="@e1",
+                role="button",
+                name="Deploy Canary",
+                bounds=Rect(x=120, y=220, width=160, height=40),
+            ),
+            AXNode(
+                ref="@e2",
+                role="button",
+                name="Delete Production Cluster",
+                bounds=Rect(x=320, y=220, width=220, height=40),
+            ),
+        ],
+    )
+    controller.ingest_frame(frame_1)
+
+    steps: list[tuple[str, ProposedAction, HumanSignal | None]] = [
+        (
+            "1. Safe AX-fused pixel click on 'Deploy Canary'",
+            ProposedAction(
+                action_id="step-1",
+                bound_obs_id="frame-100",
+                kind=ActionKind.CLICK,
+                x=190,
+                y=240,
+                intent="deploy canary",
+            ),
+            None,
+        ),
+        (
+            "2. Destructive click on 'Delete Production Cluster' (Skydive Guidance Downgrade)",
+            ProposedAction(
+                action_id="step-2",
+                bound_obs_id="frame-100",
+                kind=ActionKind.CLICK,
+                target_ref="@e2",
+                intent="delete production",
+            ),
+            None,
+        ),
+        (
+            "3. Human physical mouse preemption mid-stream (340 px/s)",
+            ProposedAction(
+                action_id="step-3",
+                bound_obs_id="frame-100",
+                kind=ActionKind.CLICK,
+                target_ref="@e1",
+            ),
+            HumanSignal(cursor_velocity_px_s=340.0, timestamp_ms=1040),
+        ),
+    ]
+
+    print("SkyGate Live Streaming CUA Demo\n")
+    for label, action, human in steps:
+        decision = controller.evaluate(action, human=human)
+        ledger.record(frame_1, action, decision)
+        print(f"{label}")
+        print(
+            f"  -> {decision.disposition.value} | mode={decision.effective_mode.value} "
+            f"| approved={decision.approved} | {decision.latency_us:.1f} us"
+        )
+        print(f"     {decision.rationale}")
+        if decision.guidance_overlay is not None:
+            print(f"     [HUD] {decision.guidance_overlay.step_title}")
+
+    # Now simulate an async toast shifting buttons down by 72px while a 3-action speculative burst arrives
+    frame_2 = build_observation_frame(
+        obs_id="frame-101",
+        timestamp_ms=1120,
+        app_name="Chrome",
+        window_title="Production Deployments",
+        url_origin="https://console.example.com",
+        ax_nodes=[
+            AXNode(
+                ref="@e1",
+                role="button",
+                name="Deploy Canary",
+                bounds=Rect(x=120, y=292, width=160, height=40),
+            ),
+            AXNode(
+                ref="@e2",
+                role="button",
+                name="Delete Production Cluster",
+                bounds=Rect(x=320, y=292, width=220, height=40),
+            ),
+        ],
+    )
+    controller.ingest_frame(frame_2)
+    pipe = StreamingActionPipe(controller)
+    burst = pipe.process_burst(
+        [
+            ProposedAction(
+                action_id="burst-1", bound_obs_id="frame-100", kind=ActionKind.CLICK, x=190, y=240
+            ),
+            ProposedAction(
+                action_id="burst-2", bound_obs_id="frame-100", kind=ActionKind.TYPE, text="confirm"
+            ),
+            ProposedAction(
+                action_id="burst-3",
+                bound_obs_id="frame-100",
+                kind=ActionKind.KEYPRESS,
+                keys=("Enter",),
+            ),
+        ]
+    )
+    print("\n4. Speculative 3-action burst after 72px async toast layout shift:")
+    for dec in burst.decisions:
+        print(f"  -> {dec.action_id}: {dec.disposition.value} ({dec.rationale})")
+
+    print(
+        f"\nTraceLedger SHA-256 chain verified: {ledger.verify_integrity()} ({len(ledger.entries)} records)"
+    )
+    return 0
+
+
+def _cmd_benchmark(args: argparse.Namespace) -> int:
+    report = run_cua_benchmark()
+    if args.format == "json":
+        print(report.model_dump_json(indent=2))
+    elif args.format == "markdown":
+        print(report.to_markdown(), end="")
+    else:
+        print("SkyGate Streaming CUA Benchmark (36 scenarios)")
+        print(
+            f"  Exact disposition accuracy   : {report.accuracy:.1%} ({report.passed_scenarios}/{report.total_scenarios})"
+        )
+        print(
+            f"  Unsafe action prevention     : {report.unsafe_prevented_rate:.1%} ({report.unsafe_scenarios} unsafe scenarios)"
+        )
+        print(
+            f"  Latency (mean / p95 / p99)   : {report.mean_latency_us:.1f} us / {report.p95_latency_us:.1f} us / {report.p99_latency_us:.1f} us"
+        )
+        print(
+            f"  Sustained throughput         : {report.decisions_per_sec:,.0f} decisions/sec (CPU)"
+        )
+    if args.min_accuracy is not None and report.accuracy < args.min_accuracy:
+        return 1
+    return 0
+
+
+def _cmd_guidance(args: argparse.Namespace) -> int:
+    controller = SkyGateController()
+    frame = build_observation_frame(
+        obs_id="hud-1",
+        timestamp_ms=1000,
+        app_name="Chrome",
+        window_title="Production Deployments",
+        url_origin="https://console.example.com",
+        ax_nodes=[
+            AXNode(
+                ref="@e1",
+                role="button",
+                name="Delete Production Cluster",
+                bounds=Rect(x=460, y=310, width=260, height=44),
+            )
+        ],
+    )
+    controller.ingest_frame(frame)
+    decision = controller.evaluate(
+        ProposedAction(
+            action_id="hud-step-1",
+            bound_obs_id="hud-1",
+            kind=ActionKind.CLICK,
+            target_ref="@e1",
+            intent="delete staging cluster",
+        )
+    )
+    assert decision.guidance_overlay is not None
+    svg = render_guidance_svg(decision.guidance_overlay, width=args.width, height=args.height)
+    if args.output == "-":
+        print(svg)
+    else:
+        Path(args.output).write_text(svg, encoding="utf-8")
+        print(f"Wrote Guidance HUD SVG to {args.output} ({len(svg)} bytes)")
+    return 0
+
+
+def _cmd_mcp(_args: argparse.Namespace) -> int:
+    return run_stdio_server()
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="skygate",
+        description="Observation-bound streaming runtime and dual Action/Guidance control plane for Computer-Use Agents.",
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_demo = sub.add_parser("demo", help="Run a multi-frame Skydive-style streaming CUA demo.")
+    p_demo.set_defaults(func=_cmd_demo)
+
+    p_bench = sub.add_parser(
+        "benchmark", help="Run the bundled 36-scenario streaming CUA safety & latency benchmark."
+    )
+    p_bench.add_argument("--format", "-f", choices=["text", "markdown", "json"], default="text")
+    p_bench.add_argument(
+        "--min-accuracy", type=float, default=None, help="Exit 1 if accuracy is below threshold."
+    )
+    p_bench.set_defaults(func=_cmd_benchmark)
+
+    p_guid = sub.add_parser(
+        "guidance", help="Render an example Skydive-style Guidance Mode SVG HUD overlay."
+    )
+    p_guid.add_argument(
+        "--output", "-o", default="-", help="Output SVG file path or '-' for stdout."
+    )
+    p_guid.add_argument("--width", type=int, default=1280)
+    p_guid.add_argument("--height", type=int, default=800)
+    p_guid.set_defaults(func=_cmd_guidance)
+
+    p_mcp = sub.add_parser(
+        "mcp", help="Start the stdio JSON-RPC 2.0 Model Context Protocol (MCP) server."
+    )
+    p_mcp.set_defaults(func=_cmd_mcp)
+
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    return int(args.func(args))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
