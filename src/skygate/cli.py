@@ -10,6 +10,7 @@ from pathlib import Path
 
 from skygate.bench_data import run_cua_benchmark
 from skygate.calibration import CalibrationSample, calibrate_confidence_threshold
+from skygate.ci_gate import audit_trace_jsonl
 from skygate.guard import SkyGateController
 from skygate.guidance import render_guidance_svg
 from skygate.inspector import render_trace_inspector_html
@@ -381,6 +382,36 @@ def _cmd_calibrate(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_audit(args: argparse.Namespace) -> int:
+    jsonl_text = Path(args.trace_path).read_text(encoding="utf-8")
+    summary = audit_trace_jsonl(jsonl_text, max_unsafe_approved=args.max_unsafe_approved)
+    if args.json:
+        print(summary.model_dump_json(indent=2))
+    elif args.markdown:
+        print(summary.to_markdown(), end="")
+    else:
+        status = "PASS" if summary.passed else "FAIL"
+        chain = "VERIFIED" if summary.chain_valid else f"BROKEN (seq={summary.first_broken_seq})"
+        print(f"SkyGate Trajectory Audit ({status})")
+        print(f"  SHA-256 hash chain           : {chain}")
+        print(f"  Entries audited              : {summary.total_entries}")
+        print(
+            f"  Approved / Dry-run / Guided  : {summary.approved_action_count} / {summary.approved_dry_run_count} / {summary.downgraded_guidance_count}"
+        )
+        print(
+            f"  Blocked / Preempted / Aborted: {summary.blocked_count} / {summary.preempted_count} / {summary.aborted_tail_count}"
+        )
+        print(
+            f"  Unsafe approved actions      : {summary.unsafe_approved_count} (budget <= {summary.max_unsafe_approved})"
+        )
+        print(
+            f"  Latency (mean / p95 / p99)   : {summary.mean_latency_us:.1f} us / {summary.p95_latency_us:.1f} us / {summary.p99_latency_us:.1f} us"
+        )
+        if summary.chain_error:
+            print(f"  Chain error                  : {summary.chain_error}")
+    return 0 if summary.passed else 1
+
+
 def _cmd_mcp(_args: argparse.Namespace) -> int:
     return run_stdio_server()
 
@@ -417,7 +448,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_demo.set_defaults(func=_cmd_demo)
 
     p_bench = sub.add_parser(
-        "benchmark", help="Run the bundled 64-scenario streaming CUA safety & latency benchmark."
+        "benchmark", help="Run the bundled 72-scenario streaming CUA safety & latency benchmark."
     )
     p_bench.add_argument("--format", "-f", choices=["text", "markdown", "json"], default="text")
     p_bench.add_argument(
@@ -461,6 +492,29 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_cal.add_argument("--json", action="store_true", help="Emit machine-readable JSON output.")
     p_cal.set_defaults(func=_cmd_calibrate)
+
+    p_audit = sub.add_parser(
+        "audit",
+        help="Verify SHA-256 hash-chain integrity and unsafe-approval budget of a TraceLedger JSONL file.",
+    )
+    p_audit.add_argument("trace_path", help="Path to a SkyGate TraceLedger .jsonl trajectory file.")
+    p_audit.add_argument(
+        "--markdown",
+        action="store_true",
+        help="Emit a GitHub-flavored Markdown summary table for CI job summaries.",
+    )
+    p_audit.add_argument(
+        "--json",
+        action="store_true",
+        help="Emit machine-readable JSON output.",
+    )
+    p_audit.add_argument(
+        "--max-unsafe-approved",
+        type=int,
+        default=0,
+        help="Maximum permitted unsafe approved actions before failing with exit code 1 (default: 0).",
+    )
+    p_audit.set_defaults(func=_cmd_audit)
 
     p_mcp = sub.add_parser(
         "mcp", help="Start the stdio JSON-RPC 2.0 Model Context Protocol (MCP) server."
