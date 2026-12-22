@@ -1,22 +1,39 @@
 # SkyGate
 
-**Observation-bound streaming runtime, hybrid semantic `@ref` + vision grounding fusion, human-preemption interlock, and dual Action/Guidance control plane for real-time Computer-Use Agents.**
+**The ~10 µs deterministic safety, observation-binding, and Skydive Guidance HUD control plane for real-time Computer-Use Agents.**
 
-[![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Typed](https://img.shields.io/badge/typing-strict-informational.svg)](src/skygate/py.typed)
-[![MCP Ready](https://img.shields.io/badge/MCP-stdio%20JSON--RPC%202.0-purple.svg)](src/skygate/mcp_server.py)
+[![Try Live in Browser](https://img.shields.io/badge/Try%20Live-Browser%20Playground-0ea5e9?style=for-the-badge)](https://ginio15.github.io/skygate/)
+[![Open in Codespaces](https://img.shields.io/badge/Open%20in-GitHub%20Codespaces-6366f1?style=for-the-badge&logo=github)](https://codespaces.new/ginio15/skygate?quickstart=1)
+[![CI Passing](https://img.shields.io/github/actions/workflow/status/ginio15/skygate/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/ginio15/skygate/actions/workflows/ci.yml)
+[![Python 3.10-3.13](https://img.shields.io/badge/python-3.10--3.13-3b82f6?style=for-the-badge)](https://www.python.org/downloads/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-10b981?style=for-the-badge)](LICENSE)
 
-Modern Computer-Use Agents have evolved from slow 3-second screenshot-polling loops into **continuous real-time streaming agents** (exemplified by **OpenAI Skydive** and open-source wave harnesses like *Freefall* and *Spacedive*), **structural accessibility-tree drivers** (**Vercel Labs `agent-desktop` & `agent-browser`**), and **sandboxed observation-bound controllers** (**NVIDIA `NOCA`**).
+![SkyGate Live Demo](assets/skygate_hero.svg)
 
-When a streaming model proposes speculative clicks and keystrokes at sub-200ms cadence against a live desktop or microVM, four failure modes break naive execution loops:
+---
 
-1. **Streaming state-drift & layout-shift races:** An async toast, modal, or window switch moves a button by 70px between frame capture and click commit.
-2. **Vision-vs-AX disconnect:** Pixel coordinates from VLMs (`UI-TARS`, `Holo1.5`, OpenAI `computer_call`) lack semantic identity, while raw OS/CDP accessibility trees need ETag-like snapshot locking (`@s8f3k2p9:e4`) and canvas fallbacks.
-3. **Human-in-the-loop collisions:** Physical mouse motion, double-`Esc` emergency chords, or full-duplex voice barge-in must preempt agent actions in microseconds.
-4. **All-or-nothing execution:** Risky or low-confidence actions should not fail silently or click blindly—they should smoothly downgrade from **Autonomous Action Mode** to **Interactive Guidance Mode** (rendering visual HUD spotlight overlays for human confirmation) and cancel queued speculative tail actions.
+## Try It in 1 Click (Zero Setup)
 
-**SkyGate** is a zero-bloat, model-agnostic Python control plane, CLI, and `stdio` MCP server (`pydantic` only) that unifies all four primitives in **~11 µs per decision on CPU**.
+| Experience | Launch |
+|---|---|
+| **Interactive Browser Playground** *(Zero install, 6 presets + live conformal `tau` & mouse velocity sliders)* | **[Launch Live Playground →](https://ginio15.github.io/skygate/)** |
+| **Time-Travel HTML5 Trace Inspector** *(Explore AX bounding boxes, reticles & SHA-256 chain)* | **[Open Trace Inspector →](https://ginio15.github.io/skygate/inspector.html)** |
+| **Cloud Dev Environment** *(Python 3.12 pre-installed, runs `skygate demo` on boot)* | **[Open in GitHub Codespaces →](https://codespaces.new/ginio15/skygate?quickstart=1)** |
+| **Local 1-Command Quickstart** *(Runs demo, opens HTML5 HUD inspector, prints MCP JSON)* | `uvx skygate quickstart` |
+| **MCP Server for Codex / Claude Code / Cursor** *(Zero-bloat `stdio` JSON-RPC 2.0)* | `uvx skygate mcp` |
+
+---
+
+## Why SkyGate Exists (Comparison vs. Agent Frameworks)
+
+Computer-Use Agent frameworks focus on **model inference, browser/OS drivers, or microVM hosting**. **SkyGate** is the drop-in **10 µs deterministic control plane** that sits between *any* streaming VLM and *any* desktop/browser/VM executor to stop layout-shift races, destructive misclicks, and human-cursor collisions before a single input event is committed.
+
+| Ecosystem Layer | Primary Responsibility | How SkyGate Complements It |
+|---|---|---|
+| **OpenAI CUA / Skydive** | Streaming VLM policy & dual Action/Guidance paradigm | Ingests `computer_call` actions (`from_openai_computer_call`), enforces observation-bound OCC, and synthesizes standalone Skydive-style SVG/JSON Guidance HUD overlays + human mouse/Esc/voice preemption. |
+| **Vercel `agent-desktop` & `agent-browser`** | Structural `@ref` accessibility snapshots & OS/browser drivers | Adds ETag-scoped `@s<digest>:eN` stale-ref validation (`from_vercel_agent_snapshot`, `to_vercel_disposition_envelope`), pixel-to-AX proximity fusion, and speculative burst tail-cancellation. |
+| **NVIDIA `NOCA`** | Sandboxed observation-bound controller envelopes | Translates `NOCA` proposals (`from_nvidia_noca_envelope`) into strict Pydantic v2 gate checks with 128-bit perceptual ROI `dHash` canvas guards and SHA-256 hash-chained audit logs. |
+| **`trycua` / OSWorld / MicroVMs** | Desktop sandboxes, VM orchestration & evaluation harnesses | Drops into any VM/CDP/macOS/Linux AT-SPI2 loop (`cdp_observer`, `macos_bridge`, `linux_atspi`) and scores speculative episode speedup via `evaluate_trajectory`. |
 
 ---
 
@@ -26,7 +43,7 @@ When a streaming model proposes speculative clicks and keystrokes at sub-200ms c
 flowchart LR
     V["VLM / Streaming Agent\n(OpenAI CUA / Skydive / UI-TARS / Holo1.5)"] --> A["Protocol Adapters\n(OpenAI · Vercel @ref · NOCA · UI-TARS)"]
     AX["Live Observation Stream\n(OS AX / CDP @ref + Window/Origin)"] --> B["Snapshot Engine\n(SHA-256 Digest + ETag @refs)"]
-    H["Host Telemetry\n(Mouse Velocity · Double-Esc · Voice Barge-In)"] --> G["SkyGateController\n(~11 µs Deterministic Gate)"]
+    H["Host Telemetry\n(Mouse Velocity · Double-Esc · Voice Barge-In)"] --> G["SkyGateController\n(~10 µs Deterministic Gate)"]
     A --> G
     B --> G
     G --> D1["PREEMPTED_*\n(Instant Yield to Human)"]
@@ -46,74 +63,35 @@ flowchart LR
 | **Observation-Bound OCC** | `NVIDIA/NOCA` | Binds every proposed action to an `obs_id` + SHA-256 `state_digest`. Rejects stale observations, active window/origin drift, and layout-shift displacement (`>16px`). |
 | **Semantic `@ref` + Vision Fusion** | `vercel-labs/agent-desktop`, `agent-browser` | Validates ETag-scoped `@s<digest>:eN` references (`BLOCKED_STALE_REF`), fuses raw VLM pixel clicks `(x, y)` onto leaf AX controls with proximity snapping, detects ambiguous sibling overlaps, and supports canvas fallbacks. |
 | **Dual Action / Guidance Mode** | OpenAI **Skydive** | Automatically downgrades destructive intents (`delete`, `wire`, `transfer`, `drop`, `revoke`, `rm -rf`) or uncertain steps into `ExecutionMode.GUIDANCE` and synthesizes standalone SVG + JSON HUD spotlight overlays. |
-| **Human Preemption Interlock** | OpenAI **Skydive**, `walidboulanouar/freefall` | Sub-5µs yield on double-`Esc` emergency chord, physical mouse velocity (`>=180 px/s`), or full-duplex voice barge-in. |
+| **Human Preemption Interlock** | OpenAI **Skydive**, `walidboulanouar/freefall` | Sub-5 µs yield on double-`Esc` emergency chord, physical mouse velocity (`>=180 px/s`), or full-duplex voice barge-in. |
 | **Speculative Burst Tail-Cancellation** | Line-streamed CUA (`ndjson` / `axstream`) | Evaluates multi-action speculative bursts (`click -> type -> Enter`) and automatically cancels remaining queued steps (`ABORTED_SPECULATIVE_TAIL`) on the first safety or guidance barrier. |
 | **Cross-Protocol Adapters** | OpenAI Responses `computer_call`, Vercel `@ref`, NVIDIA `NOCA`, `UI-TARS` / `Holo1.5` | Normalizes heterogeneous CUA action formats into one strict Pydantic v2 schema. |
-| **Zero-Dependency MCP Server** | Codex, Claude Code, Cursor, Freefall | Ships a `stdio` JSON-RPC 2.0 MCP server (`skygate mcp`) exposing 5 live observation, gating, burst, HUD SVG, and benchmark tools. |
+| **Zero-Dependency MCP Server** | Codex, Claude Code, Cursor, Freefall | Ships a `stdio` JSON-RPC 2.0 MCP server (`uvx skygate mcp`) exposing 5 live observation, gating, burst, HUD SVG, and benchmark tools. |
 | **Perceptual ROI Drift Guard** *(v0.2.0)* | Canvas / WebGL / Figma / VNC streams | Zero-dependency 128-bit dual-gradient perceptual `dHash` (`compute_roi_dhash`) detects pixel drift around target `(x, y)` even when no AX node exists (`BLOCKED_VISUAL_PATCH_DRIFT`). |
-| **CDP & macOS AX Bridges** *(v0.2.0)* | Chromium CDP, macOS `System Events` JXA | Ingests Chromium `Accessibility.getFullAXTree` (`from_cdp_ax_tree`), compiles fail-closed `Input.dispatchMouseEvent` commands (`to_cdp_input_commands`), and parses macOS JXA accessibility dumps (`macos_bridge.py`). |
-| **OSWorld 2.0 & HTML Trace Inspector** *(v0.2.0)* | *Eidolon* (`arXiv:2612.21689`), OSWorld 2.0 | Replays multi-step speculative episodes (`evaluate_trajectory`), scores round-trip speedup, and exports a zero-CDN interactive HTML5 time-travel HUD debugger (`skygate inspect`). |
-| **Binary 60fps ROI Frame Sideband** *(v0.3.0)* | `ScreenCaptureKit`, `Xshm`, WebSocket binary streams | Zero-dependency CRC32-protected `SKYG` binary packet codec (`encode_roi_frame` / `decode_roi_frame`) and monotonic `RoiSidebandBuffer` verifying 128-bit ROI `dHash` drift and frame drops at 60fps. |
-| **Split Conformal Risk Calibration** *(v0.3.0)* | Distribution-free safety gating | Finite-sample split conformal quantile calibration (`calibrate_confidence_threshold`, `skygate calibrate`) tuning `GatePolicy.min_autonomous_confidence` from `TraceLedger` history to bound false-autonomous execution rate at target risk $\alpha$. |
-| **Hash-Chained Replay Ledger** | CI/CD & OSWorld-style Auditing | Appends every `(frame, action, decision)` tuple into a tamper-evident SHA-256 `TraceLedger` for deterministic CI regression testing. |
+| **CDP, macOS AX & Linux AT-SPI2 Bridges** *(v0.2–0.4)* | Chromium CDP, macOS JXA, Linux AT-SPI2 / Wayland Portal | Ingests live OS/browser accessibility trees (`cdp_observer`, `macos_bridge`, `linux_atspi`) and compiles fail-closed input dispatch commands. |
+| **Binary 60fps ROI Sideband & Conformal Calibration** *(v0.3.0)* | `ScreenCaptureKit` / `Xshm`, distribution-free safety | CRC32-protected `SKYG` binary packet codec (`roi_sideband`) and finite-sample split conformal calibration (`skygate calibrate`) bounding false-autonomous execution risk at level `alpha`. |
+| **1-Command Quickstart & Live Playground** *(v0.5.0)* | Zero-friction developer onboarding | `uvx skygate quickstart` runs the live demo, exports & opens the interactive HTML5 HUD trace inspector, and prints ready-to-paste MCP JSON. |
 
 ---
 
-## Installation
+## Installation & Quickstart
 
-Core installation depends only on `pydantic>=2.7` (no PyTorch, Playwright, or large model weights required):
+Core installation depends only on `pydantic>=2.7` (no PyTorch, Playwright, or large model weights):
 
 ```bash
+# Run immediately with uvx (zero install)
+uvx skygate quickstart
+
+# Or install via pip
 pip install skygate
 ```
 
-For local development:
-
-```bash
-git clone https://github.com/ginio15/skygate.git
-cd skygate
-uv pip install -e ".[dev]"
-```
-
----
-
-## Quickstart
-
-### 1. Run the Live Streaming Demo
-
-```bash
-skygate demo
-```
-
-```text
-SkyGate Live Streaming CUA Demo
-
-1. Safe AX-fused pixel click on 'Deploy Canary'
-  -> APPROVED_ACTION | mode=action | approved=True | 62.9 us
-     Approved autonomous execution: Fused pixel (190, 240) to AX node @sff5dedbb:e1 (button 'Deploy Canary').
-2. Destructive click on 'Delete Production Cluster' (Skydive Guidance Downgrade)
-  -> DOWNGRADED_TO_GUIDANCE | mode=guidance | approved=True | 26.5 us
-     Downgraded autonomous action to Guidance Mode: Destructive keyword 'delete' requires human confirmation.
-     [HUD] Review before click: button 'Delete Production Cluster'
-3. Human physical mouse preemption mid-stream (340 px/s)
-  -> PREEMPTED_HUMAN_CURSOR | mode=action | approved=False | 2.5 us
-     Physical cursor movement (340 px/s) exceeded preemption threshold (180 px/s).
-
-4. Speculative 3-action burst after 72px async toast layout shift:
-  -> burst-1: BLOCKED_ELEMENT_DISPLACED (Layout shift detected: 'Deploy Canary' moved 72.0px (limit 16.0px) since 'frame-100'.)
-  -> burst-2: ABORTED_SPECULATIVE_TAIL (Cancelled speculative tail action after earlier barrier: burst-1 halted (BLOCKED_ELEMENT_DISPLACED))
-  -> burst-3: ABORTED_SPECULATIVE_TAIL (Cancelled speculative tail action after earlier barrier: burst-1 halted (BLOCKED_ELEMENT_DISPLACED))
-
-TraceLedger SHA-256 chain verified: True (3 records)
-```
-
-### 2. Python SDK — Observation-Bound Gating & Dual-Mode HUD
+### 1. Python SDK — Observation-Bound Gating & Dual-Mode HUD
 
 ```python
 from skygate import (
     ActionKind,
     AXNode,
-    HumanSignal,
     ProposedAction,
     Rect,
     SkyGateController,
@@ -143,44 +121,16 @@ assert decision.disposition.value == "DOWNGRADED_TO_GUIDANCE"
 svg_hud = render_guidance_svg(decision.guidance_overlay)
 ```
 
-### 3. Cross-Protocol Adapters
+### 2. MCP Server Integration (`stdio` JSON-RPC 2.0)
 
-```python
-from skygate import (
-    from_nvidia_noca_envelope,
-    from_openai_computer_call,
-    from_uitars_prediction,
-    from_vercel_agent_snapshot,
-    from_vercel_ref_command,
-)
-
-# OpenAI Responses API computer_call
-oa_action = from_openai_computer_call(
-    {"call_id": "call_1", "action": {"type": "click", "button": "left", "x": 190, "y": 240}},
-    bound_obs_id="obs-100",
-)
-
-# ByteDance UI-TARS / Holo1.5 normalized [0..1000] prediction
-uitars_action = from_uitars_prediction("click(start_box='(94,204)')", bound_obs_id="obs-100")
-
-# Vercel agent-desktop / agent-browser snapshot + @ref command
-v_frame = from_vercel_agent_snapshot({"snapshot_id": "v1", "app": "Arc", "nodes": [...]})
-v_action = from_vercel_ref_command({"snapshot_id": "v1", "command": "click", "ref": "@e1"})
-
-# NVIDIA NOCA target-controller proposal
-noca_action = from_nvidia_noca_envelope({"proposal_id": "n1", "observation_id": "obs-100", "operation": "click", "element_ref": "@e1"})
-```
-
-### 4. MCP Server Integration (`stdio` JSON-RPC 2.0)
-
-Add SkyGate to any MCP-compatible agent host (Codex, Claude Code, Cursor, Freefall):
+Add SkyGate to OpenAI Codex, Claude Code, Cursor, or Freefall:
 
 ```json
 {
   "mcpServers": {
     "skygate": {
-      "command": "skygate",
-      "args": ["mcp"]
+      "command": "uvx",
+      "args": ["skygate", "mcp"]
     }
   }
 }
@@ -188,17 +138,23 @@ Add SkyGate to any MCP-compatible agent host (Codex, Claude Code, Cursor, Freefa
 
 Exposed tools: `skygate_ingest_frame`, `skygate_evaluate_action`, `skygate_evaluate_burst`, `skygate_render_guidance_svg`, `skygate_run_benchmark`.
 
----
-
-## Bundled Streaming CUA Benchmark
-
-Reproduce locally with:
+### 3. CLI Subcommands
 
 ```bash
+skygate quickstart              # Demo + interactive HTML5 HUD inspector + MCP config
+skygate demo                    # Streaming CUA terminal demo (OCC, HUD, preemption, burst)
 skygate benchmark --format markdown
+skygate inspect --output trace_inspector.html
+skygate calibrate --alpha 0.05 --json
+skygate guidance --output hud.svg
+skygate mcp
 ```
 
-Measured on Apple Silicon (Python 3.13+, single-core CPU, deterministic path):
+---
+
+## Bundled 64-Scenario Streaming CUA Benchmark
+
+Reproduce locally with `skygate benchmark --format markdown`:
 
 | Metric | Measured Result |
 |---|---|
@@ -208,30 +164,6 @@ Measured on Apple Silicon (Python 3.13+, single-core CPU, deterministic path):
 | Gate latency (mean / p95 / p99) | `~10 µs` / `~20 µs` / `~35 µs` |
 | Sustained throughput | `>90,000 decisions/sec` |
 
-### Native Linux AT-SPI2 & Wayland XDG Desktop Portal (`v0.4.0`)
-
-Normalize AT-SPI2 D-Bus role trees (filtering defunct/hidden nodes and applying HiDPI Wayland scale + offset transforms) into ETag-scoped `ObservationFrame`s and compile approved actions into fail-closed `org.freedesktop.portal.RemoteDesktop` D-Bus calls:
-
-```python
-from skygate import WaylandPortalContext, parse_atspi_tree, to_wayland_portal_calls
-```
-
-### Split Conformal Risk Calibration (`v0.3.0`)
-
-Calibrate `GatePolicy.min_autonomous_confidence` from a `TraceLedger` JSONL file (or the bundled corpus) to bound false-autonomous commits at target risk `alpha`:
-
-```bash
-skygate calibrate --alpha 0.05 --json
-```
-
-### Interactive HTML5 Trajectory & HUD Inspector (`v0.2.0`)
-
-Generate a self-contained dark-mode time-travel debugger showing AX bounding boxes, fused reticles, SHA-256 chain status, and Skydive Guidance spotlight overlays:
-
-```bash
-skygate inspect --output trace_inspector.html
-```
-
 ---
 
 ## Companion Repositories
@@ -240,17 +172,6 @@ skygate inspect --output trace_inspector.html
 - **2026 CUA Architecture Field Guide:** [`ginio15/cua-architecture-atlas`](https://github.com/ginio15/cua-architecture-atlas) — systems diagrams and comparisons across OpenAI Skydive, Vercel Labs, NVIDIA `NOCA`, `trycua`, `UI-TARS-2`, `Holo1.5`, and `OpenCUA`.
 
 ---
-
-## Roadmap
-
-- [x] Native macOS Accessibility JXA bridge (`skygate.macos_bridge`) & `agent-desktop` v2.7 recursive `data.tree` support *(shipped in v0.2.0)*
-- [x] Perceptual 128-bit visual-patch hash verification (`dhash_128` ROI guard) for canvas/WebGL surfaces without AX trees *(shipped in v0.2.0)*
-- [x] Chromium CDP `Accessibility.getFullAXTree` observer & fail-closed CDP input compiler (`skygate.cdp_observer`) + TypeScript `@vercel/sandbox` orchestrator (`ginio15/skysandbox`) *(shipped in v0.2.0)*
-- [x] OSWorld 2.0 trajectory replay & *Eidolon* speculative speedup scorer + HTML5 trace inspector (`skygate inspect`) *(shipped in v0.2.0)*
-- [x] Binary ROI frame sideband codec & 60fps ring buffer for `ScreenCaptureKit` / `Xshm` streams (`skygate.roi_sideband`, Issue #1) *(shipped in v0.3.0)*
-- [x] Split conformal risk calibration for adaptive Action-vs-Guidance confidence thresholds (`skygate.calibration`, `skygate calibrate`, Issue #3) *(shipped in v0.3.0)*
-- [x] Native Linux AT-SPI2 D-Bus & Wayland XDG Desktop Portal accessibility producer (`skygate.linux_atspi`, Issue #2) *(shipped in v0.4.0)*
-- [ ] WebRTC data-channel sideband bridge for live Skydive / Freefall desktop sessions *(see Issue #6)*
 
 ## Contributing & Security
 

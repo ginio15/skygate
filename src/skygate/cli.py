@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+import json
+import webbrowser
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -383,6 +385,27 @@ def _cmd_mcp(_args: argparse.Namespace) -> int:
     return run_stdio_server()
 
 
+def _cmd_quickstart(args: argparse.Namespace) -> int:
+    _cmd_demo(args)
+    out_path = Path(args.output)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    _cmd_inspect(argparse.Namespace(output=str(out_path)))
+    if not args.no_browser:
+        webbrowser.open(out_path.resolve().as_uri())
+
+    mcp_config = {
+        "mcpServers": {
+            "skygate": {
+                "command": "uvx",
+                "args": ["skygate", "mcp"],
+            }
+        }
+    }
+    print("\nReady-to-paste MCP config (OpenAI Codex / Claude Code / Cursor):")
+    print(json.dumps(mcp_config, indent=2))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="skygate",
@@ -443,6 +466,23 @@ def build_parser() -> argparse.ArgumentParser:
         "mcp", help="Start the stdio JSON-RPC 2.0 Model Context Protocol (MCP) server."
     )
     p_mcp.set_defaults(func=_cmd_mcp)
+
+    p_qs = sub.add_parser(
+        "quickstart",
+        help="Run the live demo, export the interactive HTML5 HUD trace inspector, and print MCP config.",
+    )
+    p_qs.add_argument(
+        "--output",
+        "-o",
+        default="skygate_quickstart_inspector.html",
+        help="Output HTML file path for the trace inspector (default: skygate_quickstart_inspector.html).",
+    )
+    p_qs.add_argument(
+        "--no-browser",
+        action="store_true",
+        help="Do not automatically open the generated HTML inspector in a browser.",
+    )
+    p_qs.set_defaults(func=_cmd_quickstart)
 
     return parser
 
