@@ -58,6 +58,13 @@ from skygate.perceptual import (
     hamming_distance_hex,
     patch_drift_ratio,
 )
+from skygate.prompt_shield import (
+    InjectionCategory,
+    InjectionFinding,
+    PromptShield,
+    PromptShieldPolicy,
+    ShieldScanResult,
+)
 from skygate.roi_sideband import (
     RoiSidebandBuffer,
     RoiSidebandFrame,
@@ -98,7 +105,7 @@ from skygate.windows_uia import (
     to_win32_sendinput_events,
 )
 
-__version__ = "0.7.0"
+__version__ = "0.8.0"
 
 __all__ = [
     "DATACHANNEL_HEADER_SIZE",
@@ -120,13 +127,18 @@ __all__ = [
     "GatePolicy",
     "GuidanceOverlay",
     "HumanSignal",
+    "InjectionCategory",
+    "InjectionFinding",
     "MiddlewareTurnResult",
     "ObservationFrame",
+    "PromptShield",
+    "PromptShieldPolicy",
     "ProposedAction",
     "Rect",
     "RoiSidebandBuffer",
     "RoiSidebandFrame",
     "ScenarioOutcome",
+    "ShieldScanResult",
     "SidebandDecodeError",
     "SkyGateController",
     "SkyGateMCPServer",

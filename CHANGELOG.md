@@ -7,6 +7,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-22
+
+### Added
+- **Indirect Prompt-Injection & Unicode Spoofing AX Firewall (`prompt_shield.py`):** Deterministic `PromptShield`, `PromptShieldPolicy`, `InjectionCategory`, `InjectionFinding`, and `ShieldScanResult` for detecting and sanitizing zero-width/bidi spoofing (`U+200B`–`U+200F`, `U+202A`–`U+202E`, `U+2066`–`U+2069`, `U+FEFF`), instruction-override strings, and shell/exfiltration lures inside untrusted AX trees and window titles while preserving `@ref` IDs and bounding boxes.
+- **Fail-Closed `PromptShield` Integration in `SkyGateResponsesMiddleware`:** Automatically scans ingested `ObservationFrame`s and downgrades autonomous `ACTION` clicks targeting tainted AX nodes into `ExecutionMode.GUIDANCE` without invoking `executor` or acknowledging `pending_safety_checks`.
+- **PyPI & GitHub Marketplace Polish:** Added official PyPI badge, absolute raw hero SVG URL for PyPI rendering, updated `action.yml` (`astral-sh/setup-uv@v7`), and upgraded CI/Release workflows to `actions/checkout@v7`.
+
+## [0.7.0] - 2026-12-22
+
+### Added
+- **OpenAI Responses API `computer_call` Middleware (`openai_middleware.py`):** Drop-in `SkyGateResponsesMiddleware` and `MiddlewareTurnResult` for fail-closed gating of OpenAI Responses `computer_call` / `computer_call_output` loops, `pending_safety_checks` acknowledgement restricted to approved `ACTION` turns, SHA-256 `TraceLedger` auditing, and speculative tail halting (`ABORTED_SPECULATIVE_TAIL`).
+- Published initial PyPI release via GitHub Actions OIDC Trusted Publishing (`https://pypi.org/project/skygate/`).
+
+## [0.6.0] - 2026-12-22
+
+### Added
+- **Windows UI Automation Bridge (`windows_uia.py`):** PowerShell UIA probe script generator, DPI-aware UIA parser, and Win32 `SendInput` compiler completing 4-OS accessibility coverage (macOS, Linux, Windows, Chromium CDP).
+- **WebRTC SCTP Data-Channel Sideband Bridge (`webrtc_bridge.py`):** CRC32-protected `SKDC` envelope multiplexing 60fps `SKYG` ROI frames, `GuidanceOverlay` HUDs, `HumanSignal` preemptions, `GateDecision`s, and RTT/jitter heartbeats.
+- **Reusable GitHub Action & CI Trajectory Auditor (`action.yml`, `ci_gate.py`, `skygate audit`):** Tamper-evident SHA-256 `TraceLedger` auditing with GitHub Step Summary Markdown output.
+- Expanded bundled streaming CUA benchmark to **72 scenarios** (`100%` accuracy, `~7.7 µs` mean latency).
+
+## [0.5.0] - 2026-12-22
+
+### Added
+- **Zero-Install Browser Playground & Time-Travel Inspector (`docs/index.html`, `docs/inspector.html`):** Deployed live to GitHub Pages (`https://ginio15.github.io/skygate/`).
+- **1-Command Quickstart (`skygate quickstart`) & Devcontainer:** Runs live demo, opens HTML5 HUD trace inspector, and prints ready-to-paste MCP server JSON.
+
+## [0.4.0] - 2026-12-22
+
+### Added
+- **Linux AT-SPI2 & Wayland XDG Desktop Portal Bridge (`linux_atspi.py`):** AT-SPI2 tree probe/parser and Wayland RemoteDesktop portal input compiler.
+
+## [0.3.0] - 2026-12-22
+
+### Added
+- **Binary 60fps ROI Frame Sideband (`roi_sideband.py`):** CRC32-protected `SKYG` packet codec and monotonic `RoiSidebandBuffer`.
+- **Split Conformal Risk Calibration (`calibration.py`, `skygate calibrate`):** Finite-sample distribution-free calibration of `GatePolicy.min_autonomous_confidence`.
+
 ## [0.2.0] - 2026-12-22
 
 ### Added
