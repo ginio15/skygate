@@ -49,6 +49,7 @@ from skygate.models import (
     ProposedAction,
     Rect,
 )
+from skygate.openai_middleware import MiddlewareTurnResult, SkyGateResponsesMiddleware
 from skygate.osworld_eval import TrajectoryEvalResult, TrajectoryStep, evaluate_trajectory
 from skygate.perceptual import (
     compute_roi_dhash,
@@ -97,7 +98,7 @@ from skygate.windows_uia import (
     to_win32_sendinput_events,
 )
 
-__version__ = "0.6.0"
+__version__ = "0.7.0"
 
 __all__ = [
     "DATACHANNEL_HEADER_SIZE",
@@ -119,6 +120,7 @@ __all__ = [
     "GatePolicy",
     "GuidanceOverlay",
     "HumanSignal",
+    "MiddlewareTurnResult",
     "ObservationFrame",
     "ProposedAction",
     "Rect",
@@ -128,6 +130,7 @@ __all__ = [
     "SidebandDecodeError",
     "SkyGateController",
     "SkyGateMCPServer",
+    "SkyGateResponsesMiddleware",
     "SnapshotDiff",
     "StreamBatchResult",
     "StreamingActionPipe",
