@@ -21,6 +21,13 @@ from skygate.fusion import fuse_target
 from skygate.guard import SkyGateController
 from skygate.guidance import build_guidance_overlay, render_guidance_svg
 from skygate.inspector import render_trace_inspector_html
+from skygate.linux_atspi import (
+    WaylandPortalContext,
+    build_atspi_probe_script,
+    capture_linux_active_window,
+    parse_atspi_tree,
+    to_wayland_portal_calls,
+)
 from skygate.macos_bridge import (
     build_jxa_ax_probe_script,
     capture_macos_frontmost_window,
@@ -72,7 +79,7 @@ from skygate.trace import (
     run_benchmark_scenarios,
 )
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 
 __all__ = [
     "AXNode",
@@ -104,13 +111,16 @@ __all__ = [
     "TraceLedger",
     "TrajectoryEvalResult",
     "TrajectoryStep",
+    "WaylandPortalContext",
     "__version__",
     "apply_calibrated_threshold",
+    "build_atspi_probe_script",
     "build_guidance_overlay",
     "build_jxa_ax_probe_script",
     "build_observation_frame",
     "build_streaming_cua_benchmark",
     "calibrate_confidence_threshold",
+    "capture_linux_active_window",
     "capture_macos_frontmost_window",
     "compute_roi_dhash",
     "compute_state_digest",
@@ -128,6 +138,7 @@ __all__ = [
     "from_vercel_ref_command",
     "fuse_target",
     "hamming_distance_hex",
+    "parse_atspi_tree",
     "parse_macos_ui_dump",
     "patch_drift_ratio",
     "render_guidance_svg",
@@ -137,4 +148,5 @@ __all__ = [
     "samples_from_trace_ledger",
     "to_cdp_input_commands",
     "to_vercel_disposition_envelope",
+    "to_wayland_portal_calls",
 ]
