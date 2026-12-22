@@ -15,7 +15,12 @@ Instructions for AI coding agents (including OpenAI Codex) and contributors work
 - `src/skygate/guidance.py`: Skydive-style Guidance Mode HUD builder and zero-dependency SVG renderer.
 - `src/skygate/stream.py`: `StreamingActionPipe` for speculative NDJSON bursts with fail-fast `ABORTED_SPECULATIVE_TAIL` cancellation.
 - `src/skygate/adapters.py`: Translators for OpenAI Responses `computer_call`, Vercel `agent-desktop`/`agent-browser`, NVIDIA `NOCA`, and ByteDance `UI-TARS` / `Holo1.5`.
-- `src/skygate/trace.py` & `src/skygate/bench_data.py`: SHA-256 `TraceLedger` and 36-scenario streaming CUA safety benchmark.
+- `src/skygate/perceptual.py`: Zero-dependency 128-bit dual-gradient perceptual `dHash` ROI drift detector (`BLOCKED_VISUAL_PATCH_DRIFT`) for canvas/WebGL/VNC surfaces.
+- `src/skygate/cdp_observer.py`: Chromium CDP `Accessibility.getFullAXTree` ingester and fail-closed `Input.dispatchMouseEvent` / `Input.insertText` compiler.
+- `src/skygate/macos_bridge.py`: Native macOS JXA (`System Events`) accessibility probe script and dump parser.
+- `src/skygate/osworld_eval.py`: OSWorld 2.0 trajectory replay evaluator and *Eidolon* (`arXiv:2612.21689`) speculative speedup scorer.
+- `src/skygate/inspector.py`: Self-contained zero-CDN HTML5 time-travel trajectory and Skydive HUD inspector (`skygate inspect`).
+- `src/skygate/trace.py` & `src/skygate/bench_data.py`: SHA-256 `TraceLedger` and 48-scenario streaming CUA safety benchmark.
 - `src/skygate/mcp_server.py`: Zero-dependency `stdio` JSON-RPC 2.0 MCP server.
 - `src/skygate/cli.py`: `skygate` CLI (`demo`, `benchmark`, `guidance`, `mcp`).
 - `tests/`: Comprehensive unit, integration, MCP, CLI, and benchmark accuracy tests.

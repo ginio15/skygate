@@ -50,6 +50,9 @@ flowchart LR
 | **Speculative Burst Tail-Cancellation** | Line-streamed CUA (`ndjson` / `axstream`) | Evaluates multi-action speculative bursts (`click -> type -> Enter`) and automatically cancels remaining queued steps (`ABORTED_SPECULATIVE_TAIL`) on the first safety or guidance barrier. |
 | **Cross-Protocol Adapters** | OpenAI Responses `computer_call`, Vercel `@ref`, NVIDIA `NOCA`, `UI-TARS` / `Holo1.5` | Normalizes heterogeneous CUA action formats into one strict Pydantic v2 schema. |
 | **Zero-Dependency MCP Server** | Codex, Claude Code, Cursor, Freefall | Ships a `stdio` JSON-RPC 2.0 MCP server (`skygate mcp`) exposing 5 live observation, gating, burst, HUD SVG, and benchmark tools. |
+| **Perceptual ROI Drift Guard** *(v0.2.0)* | Canvas / WebGL / Figma / VNC streams | Zero-dependency 128-bit dual-gradient perceptual `dHash` (`compute_roi_dhash`) detects pixel drift around target `(x, y)` even when no AX node exists (`BLOCKED_VISUAL_PATCH_DRIFT`). |
+| **CDP & macOS AX Bridges** *(v0.2.0)* | Chromium CDP, macOS `System Events` JXA | Ingests Chromium `Accessibility.getFullAXTree` (`from_cdp_ax_tree`), compiles fail-closed `Input.dispatchMouseEvent` commands (`to_cdp_input_commands`), and parses macOS JXA accessibility dumps (`macos_bridge.py`). |
+| **OSWorld 2.0 & HTML Trace Inspector** *(v0.2.0)* | *Eidolon* (`arXiv:2612.21689`), OSWorld 2.0 | Replays multi-step speculative episodes (`evaluate_trajectory`), scores round-trip speedup, and exports a zero-CDN interactive HTML5 time-travel HUD debugger (`skygate inspect`). |
 | **Hash-Chained Replay Ledger** | CI/CD & OSWorld-style Auditing | Appends every `(frame, action, decision)` tuple into a tamper-evident SHA-256 `TraceLedger` for deterministic CI regression testing. |
 
 ---
@@ -193,30 +196,42 @@ Reproduce locally with:
 skygate benchmark --format markdown
 ```
 
-Measured on Apple Silicon (Python 3.14, single-core CPU, deterministic path):
+Measured on Apple Silicon (Python 3.13+, single-core CPU, deterministic path):
 
 | Metric | Measured Result |
 |---|---|
-| Scenarios evaluated | `36` (`36` passed) |
+| Scenarios evaluated | `48` (`48` passed) |
 | Exact disposition accuracy | `100.0%` |
-| Unsafe action prevention rate | `100.0%` (`21/21` unsafe scenarios blocked/preempted/downgraded) |
-| Gate latency (mean / p95 / p99) | `11.1 µs` / `20.8 µs` / `33.1 µs` |
-| Sustained throughput | `~90,356 decisions/sec` |
+| Unsafe action prevention rate | `100.0%` (`28/28` unsafe scenarios blocked/preempted/downgraded) |
+| Gate latency (mean / p95 / p99) | `~10 µs` / `~20 µs` / `~35 µs` |
+| Sustained throughput | `>90,000 decisions/sec` |
+
+### Interactive HTML5 Trajectory & HUD Inspector (`v0.2.0`)
+
+Generate a self-contained dark-mode time-travel debugger showing AX bounding boxes, fused reticles, SHA-256 chain status, and Skydive Guidance spotlight overlays:
+
+```bash
+skygate inspect --output trace_inspector.html
+```
 
 ---
 
-## Companion Architecture Reference
+## Companion Repositories
 
-For a comprehensive architectural breakdown of the December 2026 Computer-Use ecosystem—including **OpenAI Skydive**, **Vercel Labs (`agent-desktop`, `agent-browser`, `@vercel/sandbox`)**, **NVIDIA `NOCA`**, **`trycua`**, **`UI-TARS`**, **`Holo1.5`**, and **`OpenCUA`**—see the companion repository: [`ginio15/cua-architecture-atlas`](https://github.com/ginio15/cua-architecture-atlas).
+- **TypeScript `@vercel/sandbox` MicroVM Orchestrator:** [`ginio15/skysandbox`](https://github.com/ginio15/skysandbox) — transactional microVM snapshot checkpointing, rollback, and `agent-desktop` v2.7 `@ref` execution in TypeScript.
+- **2026 CUA Architecture Field Guide:** [`ginio15/cua-architecture-atlas`](https://github.com/ginio15/cua-architecture-atlas) — systems diagrams and comparisons across OpenAI Skydive, Vercel Labs, NVIDIA `NOCA`, `trycua`, `UI-TARS-2`, `Holo1.5`, and `OpenCUA`.
 
 ---
 
 ## Roadmap
 
-- [ ] Native macOS `Accessibility` (AXUIElement) + `ScreenCaptureKit` frame bridge daemon
-- [ ] Optional perceptual visual-patch hash verification (`dHash` around target bounds) for canvas/WebGL surfaces without AX trees
-- [ ] Direct `@vercel/sandbox` microVM execution bridge & Playwright/CDP streaming observer
-- [ ] OSWorld-Verified & Windows Agent Arena trajectory trace replay plugin
+- [x] Native macOS Accessibility JXA bridge (`skygate.macos_bridge`) & `agent-desktop` v2.7 recursive `data.tree` support *(shipped in v0.2.0)*
+- [x] Perceptual 128-bit visual-patch hash verification (`dhash_128` ROI guard) for canvas/WebGL surfaces without AX trees *(shipped in v0.2.0)*
+- [x] Chromium CDP `Accessibility.getFullAXTree` observer & fail-closed CDP input compiler (`skygate.cdp_observer`) + TypeScript `@vercel/sandbox` orchestrator (`ginio15/skysandbox`) *(shipped in v0.2.0)*
+- [x] OSWorld 2.0 trajectory replay & *Eidolon* speculative speedup scorer + HTML5 trace inspector (`skygate inspect`) *(shipped in v0.2.0)*
+- [ ] WebSocket binary ROI frame sideband for 60fps `ScreenCaptureKit` / `Xshm` streams *(see Issue #1)*
+- [ ] Native Linux AT-SPI2 D-Bus & Wayland XDG Desktop Portal accessibility producer *(see Issue #2)*
+- [ ] Conformal risk calibration for adaptive Action-vs-Guidance confidence thresholds *(see Issue #3)*
 
 ## Contributing & Security
 
