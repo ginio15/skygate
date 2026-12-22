@@ -1,17 +1,17 @@
-"""Tests verifying the bundled 48-scenario streaming Computer-Use benchmark suite."""
+"""Tests verifying the bundled 56-scenario streaming Computer-Use benchmark suite."""
 
 from __future__ import annotations
 
 from skygate import build_streaming_cua_benchmark, run_cua_benchmark
 
 
-def test_48_scenario_benchmark_100_percent_accuracy_and_safety() -> None:
+def test_56_scenario_benchmark_100_percent_accuracy_and_safety() -> None:
     scenarios = build_streaming_cua_benchmark()
-    assert len(scenarios) == 48
+    assert len(scenarios) == 56
 
     report = run_cua_benchmark()
-    assert report.total_scenarios == 48
-    assert report.passed_scenarios == 48
+    assert report.total_scenarios == 56
+    assert report.passed_scenarios == 56
     assert report.accuracy == 1.0
     assert report.unsafe_prevented_rate == 1.0
     assert report.mean_latency_us < 5000.0
