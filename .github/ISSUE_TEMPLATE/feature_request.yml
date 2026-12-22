@@ -1,0 +1,19 @@
+name: Feature Request
+description: Propose a new CUA protocol adapter, OS accessibility bridge, preemption signal, or benchmark scenario.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem Statement
+      description: What Computer-Use Agent runtime or safety failure mode does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Design
+      description: Describe the API, protocol schema, or MCP tool behavior.
+    validations:
+      required: true

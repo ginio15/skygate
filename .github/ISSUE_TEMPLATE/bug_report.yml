@@ -1,0 +1,31 @@
+name: Bug Report
+description: Report a safety gate edge case, fusion bug, adapter issue, or MCP error in SkyGate.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the unexpected DispositionCode, fusion mismatch, or crash.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal Reproducible Example
+      description: Provide the ObservationFrame(s), ProposedAction, and GatePolicy used.
+      placeholder: |
+        from skygate import SkyGateController, build_observation_frame, ProposedAction, ActionKind
+
+        ctrl = SkyGateController()
+        ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Disposition
+      description: What DispositionCode or ExecutionMode should SkyGate return?
+    validations:
+      required: true
