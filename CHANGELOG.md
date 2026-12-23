@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-23
+
+### Fixed
+
+- MCP Registry listing: shorten `server.json` description to the registry's 100-character limit.
+
 ## [1.0.1] - 2026-12-23
 
 ### Added
