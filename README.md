@@ -1,5 +1,7 @@
 # SkyGate
 
+<!-- mcp-name: io.github.ginio15/skygate -->
+
 **The ~10 µs deterministic safety, observation-binding, and Skydive Guidance HUD control plane for real-time Computer-Use Agents.**
 
 [![GitHub Marketplace](https://img.shields.io/badge/GitHub%20Marketplace-SkyGate%20Action-2ea44f?style=for-the-badge&logo=github)](https://github.com/marketplace/actions/skygate-computer-use-safety-replay-gate)
