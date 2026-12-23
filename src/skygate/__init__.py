@@ -18,6 +18,7 @@ from skygate.calibration import (
 )
 from skygate.cdp_observer import from_cdp_ax_tree, to_cdp_input_commands
 from skygate.ci_gate import TraceAuditSummary, audit_trace_jsonl
+from skygate.desktop_hud import build_macos_swift_hud_script, launch_guidance_hud
 from skygate.fusion import fuse_target
 from skygate.guard import SkyGateController
 from skygate.guidance import build_guidance_overlay, render_guidance_svg
@@ -65,6 +66,15 @@ from skygate.prompt_shield import (
     PromptShieldPolicy,
     ShieldScanResult,
 )
+from skygate.redteam import (
+    AttackFamily,
+    RedTeamOutcome,
+    RedTeamReport,
+    RedTeamVector,
+    build_redteam_vectors,
+    format_redteam_markdown,
+    run_redteam_suite,
+)
 from skygate.roi_sideband import (
     RoiSidebandBuffer,
     RoiSidebandFrame,
@@ -105,7 +115,7 @@ from skygate.windows_uia import (
     to_win32_sendinput_events,
 )
 
-__version__ = "0.8.0"
+__version__ = "0.9.0"
 
 __all__ = [
     "DATACHANNEL_HEADER_SIZE",
@@ -113,6 +123,7 @@ __all__ = [
     "DATACHANNEL_VERSION",
     "AXNode",
     "ActionKind",
+    "AttackFamily",
     "BenchmarkReport",
     "BenchmarkScenario",
     "CalibrationSample",
@@ -135,6 +146,9 @@ __all__ = [
     "PromptShieldPolicy",
     "ProposedAction",
     "Rect",
+    "RedTeamOutcome",
+    "RedTeamReport",
+    "RedTeamVector",
     "RoiSidebandBuffer",
     "RoiSidebandFrame",
     "ScenarioOutcome",
@@ -159,8 +173,10 @@ __all__ = [
     "build_atspi_probe_script",
     "build_guidance_overlay",
     "build_jxa_ax_probe_script",
+    "build_macos_swift_hud_script",
     "build_observation_frame",
     "build_powershell_uia_probe_script",
+    "build_redteam_vectors",
     "build_streaming_cua_benchmark",
     "calibrate_confidence_threshold",
     "capture_linux_active_window",
@@ -176,6 +192,7 @@ __all__ = [
     "encode_roi_frame",
     "evaluate_trajectory",
     "extract_roi_grid",
+    "format_redteam_markdown",
     "from_cdp_ax_tree",
     "from_nvidia_noca_envelope",
     "from_openai_computer_call",
@@ -184,6 +201,7 @@ __all__ = [
     "from_vercel_ref_command",
     "fuse_target",
     "hamming_distance_hex",
+    "launch_guidance_hud",
     "parse_atspi_tree",
     "parse_macos_ui_dump",
     "parse_windows_uia_dump",
@@ -192,6 +210,7 @@ __all__ = [
     "render_trace_inspector_html",
     "run_benchmark_scenarios",
     "run_cua_benchmark",
+    "run_redteam_suite",
     "samples_from_trace_ledger",
     "to_cdp_input_commands",
     "to_vercel_disposition_envelope",

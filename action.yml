@@ -22,7 +22,7 @@ inputs:
     required: false
     default: "0"
   package-spec:
-    description: "Package specifier to install (e.g. 'skygate==0.8.0' or '.' for local checkout)."
+    description: "Package specifier to install (e.g. 'skygate==0.9.0' or '.' for local checkout)."
     required: false
     default: "skygate"
 

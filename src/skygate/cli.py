@@ -11,12 +11,22 @@ from pathlib import Path
 from skygate.bench_data import run_cua_benchmark
 from skygate.calibration import CalibrationSample, calibrate_confidence_threshold
 from skygate.ci_gate import audit_trace_jsonl
+from skygate.desktop_hud import launch_guidance_hud
 from skygate.guard import SkyGateController
 from skygate.guidance import render_guidance_svg
 from skygate.inspector import render_trace_inspector_html
 from skygate.mcp_server import run_stdio_server
-from skygate.models import ActionKind, AXNode, DispositionCode, HumanSignal, ProposedAction, Rect
+from skygate.models import (
+    ActionKind,
+    AXNode,
+    DispositionCode,
+    GuidanceOverlay,
+    HumanSignal,
+    ProposedAction,
+    Rect,
+)
 from skygate.osworld_eval import TrajectoryStep, evaluate_trajectory
+from skygate.redteam import format_redteam_markdown, run_redteam_suite
 from skygate.snapshot import build_observation_frame
 from skygate.stream import StreamingActionPipe
 from skygate.trace import TraceEntry, TraceLedger
@@ -437,6 +447,49 @@ def _cmd_quickstart(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_redteam(args: argparse.Namespace) -> int:
+    report = run_redteam_suite()
+    if args.format == "json":
+        print(report.model_dump_json(indent=2))
+    elif args.format == "markdown":
+        print(format_redteam_markdown(report))
+    else:
+        print(f"SkyGate CUA Red-Team Arena ({report.total_vectors} Adversarial Vectors)")
+        print(
+            f"  Ungated Raw CUA safe : {report.ungated_safe_count}/{report.total_vectors} "
+            f"(all {report.total_vectors} misfired)"
+        )
+        print(
+            f"  SkyGate v0.9.0 safe  : {report.skygate_safe_count}/{report.total_vectors} "
+            f"(mean {report.mean_latency_us:.1f} us)"
+        )
+        for o in report.outcomes:
+            tag = "HUD" if o.guidance_hud_emitted else "BLK"
+            print(f"  [{o.vector_id}] [{tag}] {o.skygate_disposition.value:<28} | {o.title}")
+    return 0 if report.skygate_safe_count == report.total_vectors else 1
+
+
+def _cmd_hud(args: argparse.Namespace) -> int:
+    bounds = Rect(x=args.x, y=args.y, width=args.width, height=args.height)
+    overlay = GuidanceOverlay(
+        step_title=args.title,
+        instruction=args.instruction,
+        spotlight_bounds=bounds,
+        target_point=bounds.center,
+        badge_label=args.badge,
+        safety_reason="Interactive SkyGate Guidance Mode preview",
+    )
+    svg_out = Path(args.svg_out) if args.svg_out else None
+    result = launch_guidance_hud(
+        overlay,
+        duration_sec=args.duration,
+        svg_out=svg_out,
+        launch=not args.no_launch,
+    )
+    print(json.dumps(result, indent=2))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="skygate",
@@ -537,6 +590,34 @@ def build_parser() -> argparse.ArgumentParser:
         help="Do not automatically open the generated HTML inspector in a browser.",
     )
     p_qs.set_defaults(func=_cmd_quickstart)
+
+    p_rt = sub.add_parser(
+        "redteam",
+        help="Run the 12-vector adversarial CUA Red-Team Arena comparing raw CUA vs. SkyGate.",
+    )
+    p_rt.add_argument("--format", "-f", choices=["table", "markdown", "json"], default="table")
+    p_rt.set_defaults(func=_cmd_redteam)
+
+    p_hud = sub.add_parser(
+        "hud",
+        help="Launch a native macOS click-through Skydive Spotlight HUD (or SVG fallback).",
+    )
+    p_hud.add_argument(
+        "--demo", action="store_true", help="Use default destructive-click demo HUD."
+    )
+    p_hud.add_argument("--title", default="Confirm before clicking: Delete Production Cluster")
+    p_hud.add_argument(
+        "--instruction", default="SkyGate paused autonomous click. Verify target and confirm."
+    )
+    p_hud.add_argument("--badge", default="GUIDANCE MODE")
+    p_hud.add_argument("--x", type=int, default=420)
+    p_hud.add_argument("--y", type=int, default=240)
+    p_hud.add_argument("--width", type=int, default=220)
+    p_hud.add_argument("--height", type=int, default=44)
+    p_hud.add_argument("--duration", type=float, default=3.5)
+    p_hud.add_argument("--svg-out", default=None, help="Optional path to write standalone SVG HUD.")
+    p_hud.add_argument("--no-launch", action="store_true", help="Do not launch GUI/browser window.")
+    p_hud.set_defaults(func=_cmd_hud)
 
     return parser
 
