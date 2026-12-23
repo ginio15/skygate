@@ -501,7 +501,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_demo.set_defaults(func=_cmd_demo)
 
     p_bench = sub.add_parser(
-        "benchmark", help="Run the bundled 72-scenario streaming CUA safety & latency benchmark."
+        "benchmark", help="Run the bundled 84-scenario streaming CUA safety & latency benchmark."
     )
     p_bench.add_argument("--format", "-f", choices=["text", "markdown", "json"], default="text")
     p_bench.add_argument(

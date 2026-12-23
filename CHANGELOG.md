@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-23
+
+### Added
+- **Production/Stable Milestone (`1.0.0`):** Promoted PyPI classifier to `Development Status :: 5 - Production/Stable`, expanded the bundled streaming CUA benchmark from 72 to **84 scenarios** (`100.0%` exact disposition accuracy, `100.0%` unsafe-action prevention), and dogfooded `action.yml` (`uses: ./`) directly inside `.github/workflows/ci.yml`.
+- **Academic Citation Support (`CITATION.cff`):** Added CFF 1.2.0 metadata enabling GitHub's native APA / BibTeX "Cite this repository" widget.
+- **OpenGraph Social Cards & SEO (`docs/`):** Added OpenGraph/Twitter meta cards across `index.html`, `redteam.html`, and `inspector.html` plus `sitemap.xml` and `robots.txt`.
+
 ## [0.9.0] - 2026-12-23
 
 ### Added

@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+title: "SkyGate: Observation-Bound Streaming Safety Gate & Skydive Guidance HUD Control Plane for Computer-Use Agents"
+message: "If you use SkyGate in your research, benchmark, or agent runtime, please cite it using the metadata below."
+type: software
+authors:
+  - given-names: George
+    family-names: Iniotakis
+    email: giorgos.iniotakis@gmail.com
+repository-code: "https://github.com/ginio15/skygate"
+url: "https://ginio15.github.io/skygate/"
+abstract: "Sub-10 microsecond deterministic safety gate, observation-bound Optimistic Concurrency Control (OCC), indirect prompt-injection AX firewall (PromptShield), 4-OS accessibility bridges, and Skydive-style dual Action/Guidance HUD runtime for real-time Computer-Use Agents."
+keywords:
+  - computer-use-agents
+  - gui-agents
+  - agent-safety
+  - optimistic-concurrency-control
+  - prompt-injection
+  - mcp
+  - openai-responses-api
+license: MIT
+version: "1.0.0"
+date-released: "2026-12-23"

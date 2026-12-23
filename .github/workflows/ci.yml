@@ -60,3 +60,8 @@ jobs:
           uv pip install --python .smoke/bin/python dist/*.whl
           .smoke/bin/skygate demo
           .smoke/bin/skygate benchmark --min-accuracy 1.0
+      - name: Dogfood SkyGate GitHub Action (action.yml)
+        uses: ./
+        with:
+          package-spec: "."
+          min-accuracy: "1.0"
