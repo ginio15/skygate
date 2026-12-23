@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-23
+
+### Added
+
+- Publish to the official MCP Registry (`io.github.ginio15/skygate`) automatically from the release workflow via tokenless GitHub OIDC.
+
 ## [1.0.0] - 2026-12-23
 
 ### Added

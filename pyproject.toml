@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "skygate"
-version = "1.0.0"
+version = "1.0.1"
 description = "Observation-bound streaming runtime, semantic @ref + vision fusion, and dual Action/Guidance control plane for real-time Computer-Use Agents."
 readme = "README.md"
 license = { text = "MIT" }
