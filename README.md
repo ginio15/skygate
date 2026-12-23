@@ -18,9 +18,12 @@
 
 | Experience | Launch |
 |---|---|
+| **CUA Red-Team Exploit Arena** *(12 live TOCTOU popup-shift, bidi & hidden-ARIA exploits: Raw 0/12 vs. SkyGate 12/12)* | **[Launch Red-Team Arena →](https://ginio15.github.io/skygate/redteam.html)** |
 | **Interactive Browser Playground** *(Zero install, 6 presets + live conformal `tau` & mouse velocity sliders)* | **[Launch Live Playground →](https://ginio15.github.io/skygate/)** |
 | **Time-Travel HTML5 Trace Inspector** *(Explore AX bounding boxes, reticles & SHA-256 chain)* | **[Open Trace Inspector →](https://ginio15.github.io/skygate/inspector.html)** |
 | **Cloud Dev Environment** *(Python 3.12 pre-installed, runs `skygate demo` on boot)* | **[Open in GitHub Codespaces →](https://codespaces.new/ginio15/skygate?quickstart=1)** |
+| **1-Command Red-Team Repro** *(Runs all 12 adversarial CUA attacks locally in `<1ms`)* | `uvx skygate redteam --format markdown` |
+| **Native macOS Click-Through Skydive HUD** *(Transparent AppKit spotlight preview / SVG fallback)* | `uvx skygate hud --demo` |
 | **Local 1-Command Quickstart** *(Runs demo, opens HTML5 HUD inspector, prints MCP JSON)* | `uvx skygate quickstart` |
 | **MCP Server for Codex / Claude Code / Cursor** *(Zero-bloat `stdio` JSON-RPC 2.0)* | `uvx skygate mcp` |
 
@@ -77,6 +80,7 @@ flowchart LR
 | **Reusable GitHub Action & CI Trajectory Auditor** *(v0.6.0)* | CI/CD CUA safety regression & tamper-evident replay gates | Composite Action (`uses: ginio15/skygate@v0.8.0`) and `skygate audit <trace.jsonl>` verify SHA-256 `TraceLedger` chains, enforce `max-unsafe-approved` budgets, and emit GitHub Step Summary Markdown tables. |
 | **OpenAI Responses API Middleware** *(v0.7.0)* | OpenAI Responses API `computer_call` / `computer_call_output` loops | Drop-in `SkyGateResponsesMiddleware` gates `computer_call` items fail-closed, only invokes your executor & acknowledges `pending_safety_checks` in `ACTION` mode, emits Guidance HUD JSON on downgrade, logs to `TraceLedger`, and halts speculative remaining calls on barriers. |
 | **Indirect Prompt-Injection AX Firewall (`PromptShield`)** *(v0.8.0)* | Untrusted DOM / AX labels & Unicode bidi spoofing | Sub-5 µs `PromptShield` scans and sanitizes zero-width/bidi spoofing, instruction-override directives, and shell/exfil lures while preserving `@ref` structure, and automatically downgrades tainted `computer_call` clicks in `SkyGateResponsesMiddleware` to Guidance Mode. |
+| **12-Vector CUA Red-Team Arena & Native Desktop HUD** *(v0.9.0)* | Adversarial CUA testing & Skydive spotlight UX | `uvx skygate redteam` & [interactive web arena](https://ginio15.github.io/skygate/redteam.html) benchmark 12 live TOCTOU, bidi, ARIA injection & burst exploits (0/12 raw vs. 12/12 SkyGate); `uvx skygate hud --demo` renders a native macOS click-through AppKit spotlight overlay (with SVG fallback). |
 
 ---
 

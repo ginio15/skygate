@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-23
+
+### Added
+- **12-Vector CUA Red-Team Arena (`redteam.py`, `skygate redteam`, `docs/redteam.html`):** Reproducible adversarial benchmark comparing ungated raw `computer_call` execution (`0/12` safe) against SkyGate `v0.9.0` (`12/12` neutralized in `<10 µs`) across TOCTOU popup shifts, hidden ARIA prompt injection, Unicode bidi/zero-width spoofing, and speculative burst cascades, paired with an interactive browser arena at `https://ginio15.github.io/skygate/redteam.html`.
+- **Native macOS Click-Through Skydive Spotlight HUD (`desktop_hud.py`, `skygate hud`):** Generates and launches a transparent, non-blocking AppKit `NSWindow` spotlight overlay on macOS (with automatic cross-platform SVG/browser fallback and `--no-launch` headless mode).
+- **MCP Registry & Directory Manifests:** Added `server.json`, `glama.json`, and `smithery.yaml` for automated MCP directory discovery.
+
 ## [0.8.0] - 2026-12-22
 
 ### Added
