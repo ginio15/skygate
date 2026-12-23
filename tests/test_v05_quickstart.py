@@ -11,8 +11,8 @@ from skygate import __version__
 from skygate.cli import main
 
 
-def test_version_is_0_9_0() -> None:
-    assert __version__ == "0.9.0"
+def test_version_is_1_0_0() -> None:
+    assert __version__ == "1.0.0"
 
 
 def test_quickstart_no_browser_creates_html_and_prints_mcp_json(
